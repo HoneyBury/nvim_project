@@ -1,0 +1,33 @@
+from pathlib import Path
+from unittest import TestCase
+
+from tool.cli import should_link_system_config
+from tool.platform.system import SystemInfo
+
+
+class CliTests(TestCase):
+    def test_project_mode_skips_linking(self) -> None:
+        system_info = SystemInfo(
+            os_name="macos",
+            package_manager="brew",
+            nvim_config_target=Path("/tmp/existing-nvim"),
+            nvim_data_dir=Path("/tmp/existing-nvim-data"),
+        )
+
+        should_link, reason = should_link_system_config(system_info, skip_link=False, project_mode=True, force=False)
+
+        self.assertFalse(should_link)
+        self.assertIn("project-mode", reason or "")
+
+    def test_existing_config_requires_force(self) -> None:
+        system_info = SystemInfo(
+            os_name="macos",
+            package_manager="brew",
+            nvim_config_target=Path("/tmp"),
+            nvim_data_dir=Path("/tmp/nvim-data"),
+        )
+
+        should_link, reason = should_link_system_config(system_info, skip_link=False, project_mode=False, force=False)
+
+        self.assertFalse(should_link)
+        self.assertIn("existing config", reason or "")

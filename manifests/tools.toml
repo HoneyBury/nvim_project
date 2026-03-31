@@ -1,0 +1,171 @@
+[groups]
+common = ["git", "curl", "python3", "node", "ripgrep", "fd", "nvim"]
+python = ["pip", "pyright", "ruff", "black", "debugpy", "pytest"]
+cpp = ["clangd", "clang-format", "cmake", "lldb", "ninja"]
+nvim = ["stylua"]
+
+[tools.git]
+description = "Version control and plugin download support"
+checks = ["git"]
+brew = "git"
+apt = "git"
+dnf = "git"
+pacman = "git"
+winget = "Git.Git"
+scoop = "git"
+
+[tools.curl]
+description = "Bootstrap helper for remote downloads"
+checks = ["curl"]
+brew = "curl"
+apt = "curl"
+dnf = "curl"
+pacman = "curl"
+winget = "cURL.cURL"
+scoop = "curl"
+
+[tools.python3]
+description = "Python runtime for the management CLI"
+checks = ["python3", "python"]
+brew = "python"
+apt = "python3"
+dnf = "python3"
+pacman = "python"
+winget = "Python.Python.3.12"
+scoop = "python"
+
+[tools.pip]
+description = "Python package installer"
+checks = ["pip3", "pip"]
+brew = "python"
+apt = "python3-pip"
+dnf = "python3-pip"
+pacman = "python-pip"
+winget = "Python.Python.3.12"
+scoop = "python"
+
+[tools.node]
+description = "Node.js runtime for LSP tooling"
+checks = ["node"]
+brew = "node"
+apt = "nodejs"
+dnf = "nodejs"
+pacman = "nodejs"
+winget = "OpenJS.NodeJS.LTS"
+scoop = "nodejs-lts"
+
+[tools.ripgrep]
+description = "Fast fuzzy-finder backend"
+checks = ["rg"]
+brew = "ripgrep"
+apt = "ripgrep"
+dnf = "ripgrep"
+pacman = "ripgrep"
+winget = "BurntSushi.ripgrep.MSVC"
+scoop = "ripgrep"
+
+[tools.fd]
+description = "Fast file discovery tool"
+checks = ["fd", "fdfind"]
+brew = "fd"
+apt = "fd-find"
+dnf = "fd-find"
+pacman = "fd"
+winget = "sharkdp.fd"
+scoop = "fd"
+
+[tools.nvim]
+description = "Neovim editor"
+checks = ["nvim"]
+brew = "neovim"
+apt = "neovim"
+dnf = "neovim"
+pacman = "neovim"
+winget = "Neovim.Neovim"
+scoop = "neovim"
+
+[tools.pyright]
+description = "Python type checking language server"
+checks = ["pyright"]
+npm = "pyright"
+
+[tools.ruff]
+description = "Python linter and formatter"
+checks = ["ruff"]
+pip = "ruff"
+
+[tools.black]
+description = "Python code formatter"
+checks = ["black"]
+brew = "black"
+pip = "black"
+
+[tools.debugpy]
+description = "Python debug adapter"
+checks = ["debugpy"]
+pip = "debugpy"
+
+[tools.pytest]
+description = "Python test runner"
+checks = ["pytest"]
+brew = "pytest"
+pip = "pytest"
+
+[tools.clangd]
+description = "C and C++ language server"
+checks = ["clangd"]
+brew = "llvm"
+apt = "clangd"
+dnf = "clang-tools-extra"
+pacman = "clang"
+winget = "LLVM.LLVM"
+scoop = "llvm"
+
+[tools.clang-format]
+description = "C and C++ formatter"
+checks = ["clang-format"]
+brew = "llvm"
+apt = "clang-format"
+dnf = "clang-tools-extra"
+pacman = "clang"
+winget = "LLVM.LLVM"
+scoop = "llvm"
+
+[tools.cmake]
+description = "C++ build system generator"
+checks = ["cmake"]
+brew = "cmake"
+apt = "cmake"
+dnf = "cmake"
+pacman = "cmake"
+winget = "Kitware.CMake"
+scoop = "cmake"
+
+[tools.lldb]
+description = "Native debugger"
+checks = ["lldb"]
+brew = "llvm"
+apt = "lldb"
+dnf = "lldb"
+pacman = "lldb"
+winget = "LLVM.LLVM"
+scoop = "llvm"
+
+[tools.ninja]
+description = "Fast build tool for C and C++ projects"
+checks = ["ninja"]
+brew = "ninja"
+apt = "ninja-build"
+dnf = "ninja-build"
+pacman = "ninja"
+winget = "Ninja-build.Ninja"
+scoop = "ninja"
+
+[tools.stylua]
+description = "Lua formatter for Neovim configuration"
+checks = ["stylua"]
+brew = "stylua"
+apt = "stylua"
+dnf = "stylua"
+pacman = "stylua"
+scoop = "stylua"

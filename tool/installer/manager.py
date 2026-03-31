@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from itertools import groupby
+import shlex
+import subprocess
+
+from tool.manifest import load_tools_manifest
+from tool.platform.system import SystemInfo, command_exists, running_as_admin
+
+
+MULTI_PACKAGE_INSTALLERS = {"brew", "apt", "dnf", "pacman", "scoop", "npm", "pip"}
+INSTALLER_ORDER = {
+    "brew": 0,
+    "apt": 1,
+    "dnf": 2,
+    "pacman": 3,
+    "winget": 4,
+    "scoop": 5,
+    "npm": 6,
+    "pip": 7,
+}
+
+
+@dataclass(frozen=True)
+class InstallTask:
+    tool_name: str
+    installer: str
+    package: str
+    reason: str
+
+    def render_command(self) -> list[str]:
+        return render_installer_command(self.installer, [self.package])
+
+    def render_shell(self) -> str:
+        return shlex.join(self.render_command())
+
+
+@dataclass(frozen=True)
+class InstallCommand:
+    installer: str
+    packages: tuple[str, ...]
+    tool_names: tuple[str, ...]
+
+    def render_command(self) -> list[str]:
+        return render_installer_command(self.installer, list(self.packages))
+
+    def render_shell(self) -> str:
+        return shlex.join(self.render_command())
+
+
+@dataclass(frozen=True)
+class InstallPlan:
+    tasks: tuple[InstallTask, ...]
+    commands: tuple[InstallCommand, ...]
+    unresolved: tuple[str, ...]
+
+
+def _system_prefix(executable: str) -> list[str]:
+    if running_as_admin() or not command_exists("sudo"):
+        return [executable]
+    return ["sudo", executable]
+
+
+def render_installer_command(installer: str, packages: list[str]) -> list[str]:
+    if installer == "brew":
+        return ["brew", "install", *packages]
+    if installer == "apt":
+        return [*_system_prefix("apt-get"), "install", "-y", *packages]
+    if installer == "dnf":
+        return [*_system_prefix("dnf"), "install", "-y", *packages]
+    if installer == "pacman":
+        return [*_system_prefix("pacman"), "-S", "--noconfirm", *packages]
+    if installer == "winget":
+        if len(packages) != 1:
+            raise ValueError("winget commands support one package at a time")
+        return ["winget", "install", "--id", packages[0], "-e"]
+    if installer == "scoop":
+        return ["scoop", "install", *packages]
+    if installer == "npm":
+        return ["npm", "install", "-g", *packages]
+    if installer == "pip":
+        python_cmd = "python3" if command_exists("python3") else "python"
+        return [python_cmd, "-m", "pip", "install", "--user", *packages]
+    raise ValueError(f"Unsupported installer: {installer}")
+
+
+def _tool_missing(tool_spec: dict) -> bool:
+    return not any(command_exists(command) for command in tool_spec.get("checks", []))
+
+
+def _pick_installer(tool_spec: dict, system_info: SystemInfo) -> tuple[str, str] | None:
+    if system_info.package_manager:
+        package = tool_spec.get(system_info.package_manager)
+        if package:
+            return system_info.package_manager, package
+    for fallback in ("npm", "pip"):
+        package = tool_spec.get(fallback)
+        if package:
+            return fallback, package
+    return None
+
+
+def resolve_tools(groups: list[str], tool_names: list[str]) -> list[str]:
+    manifest = load_tools_manifest()
+    resolved: list[str] = []
+    for group in groups:
+        resolved.extend(manifest["groups"].get(group, []))
+    resolved.extend(tool_names)
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for name in resolved:
+        if name not in seen:
+            seen.add(name)
+            ordered.append(name)
+    return ordered
+
+
+def _build_commands(tasks: list[InstallTask]) -> list[InstallCommand]:
+    ordered_tasks = sorted(tasks, key=lambda item: (INSTALLER_ORDER.get(item.installer, 99), item.installer, item.package))
+    commands: list[InstallCommand] = []
+    for installer, items_iter in groupby(ordered_tasks, key=lambda item: item.installer):
+        items = list(items_iter)
+        if installer not in MULTI_PACKAGE_INSTALLERS:
+            for item in items:
+                commands.append(
+                    InstallCommand(
+                        installer=installer,
+                        packages=(item.package,),
+                        tool_names=(item.tool_name,),
+                    )
+                )
+            continue
+        packages: list[str] = []
+        tool_names: list[str] = []
+        seen_packages: set[str] = set()
+        seen_tools: set[str] = set()
+        for item in items:
+            if item.package in seen_packages:
+                if item.tool_name not in seen_tools:
+                    seen_tools.add(item.tool_name)
+                    tool_names.append(item.tool_name)
+                continue
+            seen_packages.add(item.package)
+            packages.append(item.package)
+            if item.tool_name not in seen_tools:
+                seen_tools.add(item.tool_name)
+                tool_names.append(item.tool_name)
+        commands.append(
+            InstallCommand(
+                installer=installer,
+                packages=tuple(packages),
+                tool_names=tuple(tool_names),
+                )
+            )
+    return commands
+
+
+def build_install_plan(system_info: SystemInfo, groups: list[str], tool_names: list[str]) -> InstallPlan:
+    manifest = load_tools_manifest()
+    missing: list[str] = []
+    plan: list[InstallTask] = []
+    for name in resolve_tools(groups, tool_names):
+        tool_spec = manifest["tools"].get(name)
+        if tool_spec is None:
+            missing.append(name)
+            continue
+        if not _tool_missing(tool_spec):
+            continue
+        resolved = _pick_installer(tool_spec, system_info)
+        if resolved is None:
+            missing.append(name)
+            continue
+        installer, package = resolved
+        plan.append(
+            InstallTask(
+                tool_name=name,
+                installer=installer,
+                package=package,
+                reason=tool_spec.get("description", ""),
+            )
+        )
+    commands = _build_commands(plan)
+    return InstallPlan(tasks=tuple(plan), commands=tuple(commands), unresolved=tuple(missing))
+
+
+def execute_plan(plan: InstallPlan) -> None:
+    for command in plan.commands:
+        subprocess.run(command.render_command(), check=True)

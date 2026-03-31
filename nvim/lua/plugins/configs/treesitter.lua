@@ -1,0 +1,20 @@
+require("nvim-treesitter").setup({
+    ensure_installed = {
+        "bash",
+        "c",
+        "cpp",
+        "diff",
+        "json",
+        "lua",
+        "markdown",
+        "markdown_inline",
+        "python",
+        "regex",
+        "toml",
+        "vim",
+        "yaml",
+    },
+    auto_install = true,
+    highlight = { enable = true },
+    indent = { enable = true },
+})

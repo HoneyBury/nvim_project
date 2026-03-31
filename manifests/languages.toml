@@ -1,0 +1,11 @@
+[python]
+lsp = "pyright"
+formatter = "black"
+linter = "ruff"
+debugger = "debugpy"
+
+[cpp]
+lsp = "clangd"
+formatter = "clang-format"
+build = "cmake"
+debugger = "lldb"

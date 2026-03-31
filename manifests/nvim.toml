@@ -1,0 +1,58 @@
+[plugins]
+lockfile = "nvim/lazy-lock.json"
+expected = [
+    "LuaSnip",
+    "cmp-buffer",
+    "cmp-nvim-lsp",
+    "cmp-path",
+    "cmp_luasnip",
+    "conform.nvim",
+    "friendly-snippets",
+    "lazy.nvim",
+    "mason-lspconfig.nvim",
+    "mason-nvim-dap.nvim",
+    "mason-tool-installer.nvim",
+    "mason.nvim",
+    "nvim-cmp",
+    "nvim-dap",
+    "nvim-dap-python",
+    "nvim-dap-ui",
+    "nvim-lspconfig",
+    "nvim-nio",
+    "nvim-treesitter",
+    "nvim-web-devicons",
+    "plenary.nvim",
+    "telescope.nvim",
+]
+
+[mason]
+lsp = ["pyright", "clangd"]
+dap = ["debugpy", "codelldb"]
+tools = ["black", "ruff", "stylua", "clang-format"]
+
+[mason.commands]
+pyright = "pyright"
+clangd = "clangd"
+debugpy = "debugpy"
+codelldb = "codelldb"
+black = "black"
+ruff = "ruff"
+stylua = "stylua"
+clang-format = "clang-format"
+
+[treesitter]
+parsers = [
+    "bash",
+    "c",
+    "cpp",
+    "diff",
+    "json",
+    "lua",
+    "markdown",
+    "markdown_inline",
+    "python",
+    "regex",
+    "toml",
+    "vim",
+    "yaml",
+]
