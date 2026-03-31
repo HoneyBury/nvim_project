@@ -1,11 +1,19 @@
 return {
     { "nvim-lua/plenary.nvim" },
     { "nvim-tree/nvim-web-devicons", lazy = true },
+    { "tpope/vim-sleuth", event = { "BufReadPre", "BufNewFile" } },
     {
         "nvim-telescope/telescope.nvim",
         dependencies = { "nvim-lua/plenary.nvim", "nvim-tree/nvim-web-devicons" },
         config = function()
             require("plugins.configs.telescope")
+        end,
+    },
+    {
+        "nvim-tree/nvim-tree.lua",
+        dependencies = { "nvim-tree/nvim-web-devicons" },
+        config = function()
+            require("plugins.configs.filetree")
         end,
     },
     {
@@ -20,6 +28,13 @@ return {
         event = { "BufWritePre" },
         config = function()
             require("plugins.configs.formatting")
+        end,
+    },
+    {
+        "akinsho/toggleterm.nvim",
+        version = "*",
+        config = function()
+            require("plugins.configs.terminal")
         end,
     },
     {
@@ -44,6 +59,13 @@ return {
             require("plugins.configs.lsp")
         end,
     },
+    {
+        "lewis6991/gitsigns.nvim",
+        config = function()
+            require("plugins.configs.git")
+        end,
+    },
+    { "tpope/vim-fugitive", cmd = { "Git", "Gdiffsplit", "Gvdiffsplit", "Gwrite", "Gread", "Ggrep" } },
     {
         "mfussenegger/nvim-dap",
         dependencies = {

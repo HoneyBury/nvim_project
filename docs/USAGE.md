@@ -52,6 +52,12 @@ nvim-project/
 - `fd`
 - `cmake`
 - `ninja`
+- `shfmt`
+- `taplo`
+
+如果你会经常编辑 `CMakeLists.txt`、`*.cmake` 之类文件，也建议补上：
+
+- `cmake-format`
 
 说明：
 
@@ -358,17 +364,58 @@ cmake --build build
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 ```
 
+如果你平时会频繁改 `CMakeLists.txt`、工具链文件或 Conan 相关构建脚本，推荐一起装上：
+
+```bash
+python3 -m tool check --tool cmake-format
+```
+
+这样 `<leader>f` 和保存时格式化就能直接覆盖 CMake 文件。
+
 ## 常用 Neovim 键位
 
 - `<leader>ff`：查找文件
 - `<leader>fg`：全局搜索
+- `<leader>fw`：搜索当前单词
+- `<leader>fr`：恢复上一次 Telescope 搜索
+- `<leader>e`：切换文件树
+- `<leader>fe`：在文件树中定位当前文件
 - `gd`：跳转定义
+- `gD`：跳转声明
+- `gi`：跳转实现
 - `gr`：查看引用
 - `K`：悬浮信息
 - `<leader>f`：格式化
+- `<leader>tt`：切换项目根目录终端
+- `<leader>tf`：切换浮动终端
+- `<esc><esc>`：从终端输入模式回到普通模式
+- `<leader>gs`：打开 Git 状态
+- `<leader>gp`：预览当前 hunk
+- `<leader>gb`：查看当前行 blame
+- `[h` / `]h`：跳转上一个 / 下一个 hunk
 - `<leader>dc`：继续调试
 - `<leader>db`：切换断点
 - `<leader>du`：切换 DAP UI
+
+## 当前编辑体验
+
+这套配置现在更贴近“终端内完成日常开发”的用法：
+
+- 左侧是基础文件树，不追求花哨，但会显示 Git 状态
+- 搜索和跳转仍然以 `Telescope + LSP` 为主
+- 终端内可以直接开项目根目录 shell，方便跑 `cmake`、`conan`、`pytest`、二进制程序
+- Git 既有轻量行内标记，也有完整 `:Git` 工作流
+- 保存时会自动格式化，手动也可以随时按 `<leader>f`
+
+当前格式化覆盖文件类型：
+
+- `python`
+- `c`
+- `cpp`
+- `lua`
+- `sh` / `bash` / `zsh`
+- `toml`
+- `cmake`
 
 ## 已知情况
 

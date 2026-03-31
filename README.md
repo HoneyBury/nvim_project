@@ -47,9 +47,28 @@ python3 -m tool project-check --path examples/cpp_app
 ## 关键能力
 
 - Python：`pyright`、`ruff`、`black`、`pytest`、`debugpy`
-- C++：`clangd`、`clang-format`、`cmake`、`ninja`、`lldb`
-- Neovim：`lazy.nvim`、`Telescope`、`Treesitter`、`nvim-cmp`、`Conform`、`nvim-dap`
+- C++：`clangd`、`clang-format`、`cmake`、`cmake-format`、`ninja`、`lldb`
+- Neovim：`lazy.nvim`、`Telescope`、`nvim-tree`、`toggleterm`、`gitsigns`、`vim-fugitive`、`Treesitter`、`nvim-cmp`、`Conform`、`nvim-dap`
 - 自检：`doctor`、`verify`、`project-check`、`smoke-test`
+
+## 日常使用手感
+
+- 简洁文件树：`<leader>e`
+- 全局搜索：`<leader>fg`
+- 跳转定义 / 引用：`gd` / `gr`
+- 项目终端：`<leader>tt`
+- Git 状态：`<leader>gs`
+- 手动格式化：`<leader>f`
+- 自动保存格式化：已开启
+
+当前格式化覆盖：
+
+- Python：`ruff` / `black`
+- C / C++：`clang-format`
+- Shell：`shfmt`
+- TOML：`taplo`
+- Lua：`stylua`
+- CMake：`cmake-format`
 
 ## 项目结构
 

@@ -2,6 +2,8 @@
 lockfile = "nvim/lazy-lock.json"
 expected = [
     "LuaSnip",
+    "gitsigns.nvim",
+    "nvim-tree.lua",
     "cmp-buffer",
     "cmp-nvim-lsp",
     "cmp-path",
@@ -23,12 +25,15 @@ expected = [
     "nvim-web-devicons",
     "plenary.nvim",
     "telescope.nvim",
+    "toggleterm.nvim",
+    "vim-fugitive",
+    "vim-sleuth",
 ]
 
 [mason]
 lsp = ["pyright", "clangd"]
 dap = ["debugpy", "codelldb"]
-tools = ["black", "ruff", "stylua", "clang-format"]
+tools = ["black", "ruff", "stylua", "clang-format", "shfmt", "taplo"]
 
 [mason.commands]
 pyright = "pyright"
@@ -39,15 +44,23 @@ black = "black"
 ruff = "ruff"
 stylua = "stylua"
 clang-format = "clang-format"
+shfmt = "shfmt"
+taplo = "taplo"
 
 [treesitter]
 parsers = [
     "bash",
     "c",
+    "cmake",
     "cpp",
     "diff",
+    "git_config",
+    "gitcommit",
+    "gitignore",
+    "ini",
     "json",
     "lua",
+    "make",
     "markdown",
     "markdown_inline",
     "python",

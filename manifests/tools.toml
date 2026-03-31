@@ -1,8 +1,8 @@
 [groups]
 common = ["git", "curl", "python3", "node", "ripgrep", "fd", "nvim"]
 python = ["pip", "pyright", "ruff", "black", "debugpy", "pytest"]
-cpp = ["clangd", "clang-format", "cmake", "lldb", "ninja"]
-nvim = ["stylua"]
+cpp = ["clangd", "clang-format", "cmake", "cmake-format", "lldb", "ninja"]
+nvim = ["stylua", "shfmt", "taplo"]
 
 [tools.git]
 description = "Version control and plugin download support"
@@ -141,6 +141,11 @@ pacman = "cmake"
 winget = "Kitware.CMake"
 scoop = "cmake"
 
+[tools.cmake-format]
+description = "Formatter for CMake files"
+checks = ["cmake-format"]
+pip = "cmakelang"
+
 [tools.lldb]
 description = "Native debugger"
 checks = ["lldb"]
@@ -169,3 +174,23 @@ apt = "stylua"
 dnf = "stylua"
 pacman = "stylua"
 scoop = "stylua"
+
+[tools.shfmt]
+description = "Shell script formatter"
+checks = ["shfmt"]
+brew = "shfmt"
+apt = "shfmt"
+dnf = "shfmt"
+pacman = "shfmt"
+winget = "MVdan.shfmt"
+scoop = "shfmt"
+
+[tools.taplo]
+description = "TOML formatter and language tooling"
+checks = ["taplo"]
+brew = "taplo"
+apt = "taplo-cli"
+dnf = "taplo"
+pacman = "taplo-cli"
+winget = "tamasfe.taplo"
+scoop = "taplo"
