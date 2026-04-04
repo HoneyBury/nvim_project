@@ -22,11 +22,13 @@ class OfflineTests(TestCase):
                 mason_inventory=root / "vendor" / "offline" / "mason",
                 github_cache=root / "vendor" / "offline" / "github",
                 github_repos=github_repos,
+                github_releases=root / "vendor" / "offline" / "github" / "releases",
                 logs=root / "vendor" / "offline" / "logs",
                 pip_index_url=None,
                 pip_extra_index_url=None,
                 npm_registry=None,
                 github_url_format=None,
+                github_release_url_format=None,
                 github_repo_root=None,
                 mason_registries=(),
             )
@@ -39,6 +41,7 @@ class OfflineTests(TestCase):
             self.assertTrue((config.mason_inventory / "packages.txt").exists())
             self.assertTrue((config.github_cache / "repos.txt").exists())
             self.assertTrue((config.github_cache / "clone-urls.txt").exists())
+            self.assertTrue((config.github_cache / "release-assets.txt").exists())
             self.assertTrue(any(command.name.startswith("git-mirror:") for command in plan.commands))
 
     def test_render_pip_command_prefers_local_wheels(self) -> None:
@@ -56,11 +59,13 @@ class OfflineTests(TestCase):
                 mason_inventory=root / "vendor" / "offline" / "mason",
                 github_cache=root / "vendor" / "offline" / "github",
                 github_repos=root / "vendor" / "offline" / "github" / "repos",
+                github_releases=root / "vendor" / "offline" / "github" / "releases",
                 logs=root / "vendor" / "offline" / "logs",
                 pip_index_url="https://example.invalid/simple",
                 pip_extra_index_url=None,
                 npm_registry=None,
                 github_url_format=None,
+                github_release_url_format=None,
                 github_repo_root=None,
                 mason_registries=(),
             )
@@ -87,11 +92,13 @@ class OfflineTests(TestCase):
                 mason_inventory=root / "vendor" / "offline" / "mason",
                 github_cache=root / "vendor" / "offline" / "github",
                 github_repos=root / "vendor" / "offline" / "github" / "repos",
+                github_releases=root / "vendor" / "offline" / "github" / "releases",
                 logs=root / "vendor" / "offline" / "logs",
                 pip_index_url=None,
                 pip_extra_index_url=None,
                 npm_registry="https://registry.example.invalid",
                 github_url_format=None,
+                github_release_url_format=None,
                 github_repo_root=None,
                 mason_registries=(),
             )
@@ -100,3 +107,46 @@ class OfflineTests(TestCase):
 
             self.assertEqual(command[:3], ["npm", "install", "-g"])
             self.assertTrue(any(item.endswith(".tgz") for item in command[3:]))
+
+    def test_build_offline_plan_includes_github_release_assets_when_declared(self) -> None:
+        with workspace_dir("offline-release") as root:
+            config = SourcesConfig(
+                prefer_offline=True,
+                offline_root=root / "vendor" / "offline",
+                pip_wheels=root / "vendor" / "offline" / "pip" / "wheels",
+                npm_tarballs=root / "vendor" / "offline" / "npm" / "tarballs",
+                npm_cache=root / "vendor" / "offline" / "npm" / "cache",
+                system_manifests=root / "vendor" / "offline" / "system",
+                mason_inventory=root / "vendor" / "offline" / "mason",
+                github_cache=root / "vendor" / "offline" / "github",
+                github_repos=root / "vendor" / "offline" / "github" / "repos",
+                github_releases=root / "vendor" / "offline" / "github" / "releases",
+                logs=root / "vendor" / "offline" / "logs",
+                pip_index_url=None,
+                pip_extra_index_url=None,
+                npm_registry=None,
+                github_url_format=None,
+                github_release_url_format="https://mirror.example/{repo}/{tag}/{asset}",
+                github_repo_root=None,
+                mason_registries=(),
+            )
+            tools_manifest = {
+                "groups": {"custom": ["demo-bin"]},
+                "tools": {
+                    "demo-bin": {
+                        "github_release": {
+                            "repo": "example/demo-bin",
+                            "tag": "v1.2.3",
+                            "asset": "demo-{version}.zip",
+                        }
+                    }
+                },
+            }
+            nvim_manifest = {"mason": {"lsp": [], "dap": [], "tools": []}}
+            with patch("tool.offline.load_tools_manifest", return_value=tools_manifest):
+                with patch("tool.offline.load_nvim_manifest", return_value=nvim_manifest):
+                    plan = build_offline_plan(["custom"], [], config=config)
+
+            release_commands = [command for command in plan.commands if command.name == "github-release:demo-bin"]
+            self.assertEqual(len(release_commands), 1)
+            self.assertIn("https://mirror.example/example/demo-bin/v1.2.3/demo-1.2.3.zip", release_commands[0].render_shell())

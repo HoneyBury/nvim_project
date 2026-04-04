@@ -104,6 +104,7 @@ Mirror and offline source controls:
 - `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
 - `NVIM_PROJECT_NPM_REGISTRY`
 - `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_RELEASE_URL_FORMAT`
 - `NVIM_PROJECT_GITHUB_REPO_ROOT`
 - `NVIM_PROJECT_MASON_REGISTRIES`
 
@@ -112,6 +113,7 @@ With these settings:
 - `pip` can use a mirror or local wheel cache
 - `npm` can use a mirror or local tarball cache
 - `lazy.nvim` bootstrap and plugin git fetches can use a mirror URL template or local bare repositories
+- GitHub Release assets can use a mirror URL template and local cache directory
 - Mason can use alternate registries
 
 ### 3. Verify

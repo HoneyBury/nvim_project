@@ -104,6 +104,7 @@ python3 -m tool cache-deps --execute
 - `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
 - `NVIM_PROJECT_NPM_REGISTRY`
 - `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_RELEASE_URL_FORMAT`
 - `NVIM_PROJECT_GITHUB_REPO_ROOT`
 - `NVIM_PROJECT_MASON_REGISTRIES`
 
@@ -112,6 +113,7 @@ python3 -m tool cache-deps --execute
 - `pip` 走镜像或本地 wheel 缓存
 - `npm` 走镜像或本地 tarball 缓存
 - `lazy.nvim` 和插件 Git 下载走镜像模板或本地裸仓库
+- GitHub Release 资产可走镜像模板和本地缓存目录
 - Mason 走可配置 registry
 
 ### 3. 做离线验证

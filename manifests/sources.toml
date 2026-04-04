@@ -10,6 +10,7 @@ system_manifests = "vendor/offline/system"
 mason_inventory = "vendor/offline/mason"
 github_cache = "vendor/offline/github"
 github_repos = "vendor/offline/github/repos"
+github_releases = "vendor/offline/github/releases"
 logs = "vendor/offline/logs"
 
 [mirrors.pip]
@@ -22,6 +23,7 @@ registry = ""
 [mirrors.github]
 url_format = ""
 repo_root = ""
+release_url_format = ""
 
 [mirrors.mason]
 registries = []

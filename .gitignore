@@ -37,6 +37,9 @@ vendor/offline/github/*
 vendor/offline/github/repos/*
 !vendor/offline/github/repos/
 !vendor/offline/github/repos/.gitkeep
+vendor/offline/github/releases/*
+!vendor/offline/github/releases/
+!vendor/offline/github/releases/.gitkeep
 vendor/offline/logs/*
 !vendor/offline/logs/
 !vendor/offline/logs/.gitkeep

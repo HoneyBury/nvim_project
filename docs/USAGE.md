@@ -88,6 +88,7 @@ The command creates and manages:
 - `vendor/offline/mason/packages.txt`
 - `vendor/offline/github/repos.txt`
 - `vendor/offline/github/clone-urls.txt`
+- `vendor/offline/github/release-assets.txt`
 - `vendor/offline/pip/wheels/`
 - `vendor/offline/npm/tarballs/`
 - `vendor/offline/npm/cache/`
@@ -98,6 +99,7 @@ Current behavior:
 - `npm` installs prefer local tarballs when present
 - `lazy.nvim` bootstrap prefers a local mirrored `folke/lazy.nvim.git` when present
 - plugin git fetches can use a configured Git mirror URL template
+- tools that declare GitHub Release assets can be cached into `vendor/offline/github/releases/`
 - Mason registries can be redirected through environment variables
 - if local assets are missing, the installer falls back to configured mirrors or default upstreams
 
@@ -107,6 +109,7 @@ Relevant environment variables:
 - `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
 - `NVIM_PROJECT_NPM_REGISTRY`
 - `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_RELEASE_URL_FORMAT`
 - `NVIM_PROJECT_GITHUB_REPO_ROOT`
 - `NVIM_PROJECT_MASON_REGISTRIES`
 

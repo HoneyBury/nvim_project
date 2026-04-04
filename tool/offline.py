@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import os
+import platform
 import re
 import subprocess
 
@@ -37,6 +38,7 @@ def ensure_offline_layout(config: SourcesConfig | None = None) -> tuple[Path, ..
         cfg.mason_inventory,
         cfg.github_cache,
         cfg.github_repos,
+        cfg.github_releases,
         cfg.logs,
     )
     for directory in directories:
@@ -93,6 +95,20 @@ def build_offline_plan(groups: list[str], tool_names: list[str], config: Sources
     inventories = write_offline_inventories(cfg, groups, tool_names)
     for repo in _github_repositories():
         commands.append(_github_sync_command(repo, cfg))
+    for asset in _github_release_assets(resolved, tools_manifest, cfg):
+        commands.append(
+            OfflineCommand(
+                name=f"github-release:{asset['tool']}",
+                command=(
+                    "curl",
+                    "-L",
+                    "--fail",
+                    "--output",
+                    os.fspath(asset["target"]),
+                    asset["url"],
+                ),
+            )
+        )
     return OfflinePlan(directories=directories, commands=tuple(commands), inventories=tuple(inventories))
 
 
@@ -164,6 +180,15 @@ def write_offline_inventories(config: SourcesConfig, groups: list[str], tool_nam
         encoding="utf-8",
     )
     paths.append(github_urls_path)
+
+    release_assets = _github_release_assets(resolved, tools_manifest, config)
+    release_assets_path = config.github_cache / "release-assets.txt"
+    release_assets_path.write_text(
+        "\n".join(f"{asset['tool']} = {asset['url']} -> {asset['target'].name}" for asset in release_assets)
+        + ("\n" if release_assets else ""),
+        encoding="utf-8",
+    )
+    paths.append(release_assets_path)
     return paths
 
 
@@ -226,3 +251,56 @@ def _github_sync_command(repo: str, config: SourcesConfig) -> OfflineCommand:
         name=f"git-mirror:{repo}",
         command=("git", "clone", "--mirror", _github_mirror_source_url(repo, config), os.fspath(target)),
     )
+
+
+def _github_release_assets(resolved_tools: list[str], tools_manifest: dict, config: SourcesConfig) -> list[dict[str, object]]:
+    assets: list[dict[str, object]] = []
+    for name in resolved_tools:
+        spec = tools_manifest["tools"].get(name, {})
+        release = spec.get("github_release")
+        if not release:
+            continue
+        repo = release.get("repo")
+        tag = release.get("tag")
+        asset_name = _select_release_asset(release)
+        if not repo or not tag or not asset_name:
+            continue
+        target = config.github_releases / name / asset_name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        assets.append(
+            {
+                "tool": name,
+                "repo": repo,
+                "tag": tag,
+                "asset": asset_name,
+                "url": _github_release_url(repo, tag, asset_name, config),
+                "target": target,
+            }
+        )
+    return assets
+
+
+def _select_release_asset(release: dict) -> str | None:
+    system_name = platform.system().lower()
+    if system_name == "windows":
+        os_name = "windows"
+    elif system_name == "darwin":
+        os_name = "macos"
+    else:
+        os_name = "linux"
+    candidates = [
+        release.get(f"asset_{os_name}"),
+        release.get("asset"),
+    ]
+    for candidate in candidates:
+        if candidate:
+            tag = release.get("tag", "")
+            version = tag[1:] if isinstance(tag, str) and tag.startswith("v") else tag
+            return str(candidate).format(tag=tag, version=version)
+    return None
+
+
+def _github_release_url(repo: str, tag: str, asset_name: str, config: SourcesConfig) -> str:
+    if config.github_release_url_format:
+        return config.github_release_url_format.format(repo=repo, tag=tag, asset=asset_name)
+    return f"https://github.com/{repo}/releases/download/{tag}/{asset_name}"

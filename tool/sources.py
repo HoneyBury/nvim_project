@@ -26,11 +26,13 @@ class SourcesConfig:
     mason_inventory: Path
     github_cache: Path
     github_repos: Path
+    github_releases: Path
     logs: Path
     pip_index_url: str | None
     pip_extra_index_url: str | None
     npm_registry: str | None
     github_url_format: str | None
+    github_release_url_format: str | None
     github_repo_root: Path | None
     mason_registries: tuple[str, ...]
 
@@ -54,11 +56,13 @@ def load_sources_config() -> SourcesConfig:
         mason_inventory=_resolve_path(paths.get("mason_inventory", "vendor/offline/mason")),
         github_cache=_resolve_path(paths.get("github_cache", "vendor/offline/github")),
         github_repos=_resolve_path(paths.get("github_repos", "vendor/offline/github/repos")),
+        github_releases=_resolve_path(paths.get("github_releases", "vendor/offline/github/releases")),
         logs=_resolve_path(paths.get("logs", "vendor/offline/logs")),
         pip_index_url=_coalesce_env("NVIM_PROJECT_PIP_INDEX_URL", pip.get("index_url")),
         pip_extra_index_url=_coalesce_env("NVIM_PROJECT_PIP_EXTRA_INDEX_URL", pip.get("extra_index_url")),
         npm_registry=_coalesce_env("NVIM_PROJECT_NPM_REGISTRY", npm.get("registry")),
         github_url_format=_coalesce_env("NVIM_PROJECT_GITHUB_URL_FORMAT", github.get("url_format")),
+        github_release_url_format=_coalesce_env("NVIM_PROJECT_GITHUB_RELEASE_URL_FORMAT", github.get("release_url_format")),
         github_repo_root=_optional_path(_coalesce_env("NVIM_PROJECT_GITHUB_REPO_ROOT", github.get("repo_root"))),
         mason_registries=_mason_registries(mason.get("registries", [])),
     )
