@@ -75,6 +75,28 @@ Windows:
 ./scripts/install.ps1
 ```
 
+### 2.5. 准备离线依赖目录
+
+创建并管理本地离线依赖目录：
+
+```bash
+python3 -m tool cache-deps
+```
+
+把 `pip wheel` 和 `npm tarball` 下载到 `vendor/offline/`：
+
+```bash
+python3 -m tool cache-deps --execute
+```
+
+这个离线目录会统一管理：
+
+- 当前选中的工具清单
+- 各平台系统包清单
+- Mason 包清单
+- 本地 pip wheel 缓存
+- 本地 npm tarball 与 cache 目录
+
 ### 3. 做离线验证
 
 ```bash

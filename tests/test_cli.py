@@ -1,7 +1,7 @@
 from pathlib import Path
 from unittest import TestCase
 
-from tool.cli import PREREQ_GROUPS, build_parser, should_link_system_config
+from tool.cli import OFFLINE_DEFAULT_GROUPS, PREREQ_GROUPS, build_parser, should_link_system_config
 from tool.platform.system import SystemInfo
 
 
@@ -9,10 +9,18 @@ class CliTests(TestCase):
     def test_prereq_groups_are_fixed(self) -> None:
         self.assertEqual(PREREQ_GROUPS, ["prereq"])
 
+    def test_offline_groups_include_nvim(self) -> None:
+        self.assertEqual(OFFLINE_DEFAULT_GROUPS, ["common", "python", "cpp", "nvim"])
+
     def test_parser_includes_prereq_check(self) -> None:
         args = build_parser().parse_args(["prereq-check"])
 
         self.assertEqual(args.command, "prereq-check")
+
+    def test_parser_includes_cache_deps(self) -> None:
+        args = build_parser().parse_args(["cache-deps"])
+
+        self.assertEqual(args.command, "cache-deps")
 
     def test_project_mode_skips_linking(self) -> None:
         system_info = SystemInfo(

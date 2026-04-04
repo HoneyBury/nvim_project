@@ -1,0 +1,13 @@
+git = Git.Git
+curl = cURL.cURL
+python3 = Python.Python.3.12
+node = OpenJS.NodeJS.LTS
+ripgrep = BurntSushi.ripgrep.MSVC
+fd = sharkdp.fd
+nvim = Neovim.Neovim
+clangd = LLVM.LLVM
+cmake = Kitware.CMake
+ninja = Ninja-build.Ninja
+stylua = JohnnyMorganz.Stylua
+shfmt = MVdan.shfmt
+taplo = tamasfe.taplo

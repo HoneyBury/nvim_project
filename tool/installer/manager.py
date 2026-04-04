@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import groupby
+from pathlib import Path
+import os
 import shlex
 import subprocess
 
 from tool.manifest import load_tools_manifest
 from tool.platform.system import SystemInfo, command_exists, running_as_admin
+from tool.sources import load_sources_config
 
 
 MULTI_PACKAGE_INSTALLERS = {"brew", "apt", "dnf", "pacman", "scoop", "npm", "pip"}
@@ -63,6 +66,7 @@ def _system_prefix(executable: str) -> list[str]:
 
 
 def render_installer_command(installer: str, packages: list[str]) -> list[str]:
+    sources = load_sources_config()
     if installer == "brew":
         return ["brew", "install", *packages]
     if installer == "apt":
@@ -78,11 +82,46 @@ def render_installer_command(installer: str, packages: list[str]) -> list[str]:
     if installer == "scoop":
         return ["scoop", "install", *packages]
     if installer == "npm":
-        return ["npm", "install", "-g", *packages]
+        cmd = ["npm", "install", "-g"]
+        tarballs = _npm_tarballs_for_packages(packages, sources.npm_tarballs)
+        if sources.prefer_offline and tarballs:
+            return [*cmd, *tarballs]
+        if sources.npm_registry:
+            cmd.extend(["--registry", sources.npm_registry])
+        cmd.extend(["--cache", os.fspath(sources.npm_cache)])
+        if sources.prefer_offline:
+            cmd.append("--prefer-offline")
+        return [*cmd, *packages]
     if installer == "pip":
         python_cmd = "python3" if command_exists("python3") else "python"
-        return [python_cmd, "-m", "pip", "install", "--user", *packages]
+        cmd = [python_cmd, "-m", "pip", "install", "--user"]
+        if sources.prefer_offline and _has_local_pip_wheels(sources.pip_wheels):
+            cmd.extend(["--no-index", "--find-links", os.fspath(sources.pip_wheels)])
+            return [*cmd, *packages]
+        if sources.pip_index_url:
+            cmd.extend(["--index-url", sources.pip_index_url])
+        if sources.pip_extra_index_url:
+            cmd.extend(["--extra-index-url", sources.pip_extra_index_url])
+        return [*cmd, *packages]
     raise ValueError(f"Unsupported installer: {installer}")
+
+
+def _has_local_pip_wheels(directory: Path) -> bool:
+    return directory.exists() and any(directory.iterdir())
+
+
+def _npm_tarballs_for_packages(packages: list[str], directory: Path) -> list[str]:
+    if not directory.exists():
+        return []
+    resolved: list[str] = []
+    for package in packages:
+        normalized = package[1:] if package.startswith("@") else package
+        normalized = normalized.replace("/", "-")
+        matches = sorted(directory.glob(f"{normalized}-*.tgz"))
+        if not matches:
+            return []
+        resolved.append(os.fspath(matches[-1]))
+    return resolved
 
 
 def _tool_missing(tool_spec: dict) -> bool:

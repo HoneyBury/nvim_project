@@ -75,6 +75,28 @@ Windows:
 ./scripts/install.ps1
 ```
 
+### 2.5. Prepare offline dependency assets
+
+Create and manage the local offline cache layout:
+
+```bash
+python3 -m tool cache-deps
+```
+
+Download pip wheels and npm tarballs into `vendor/offline/`:
+
+```bash
+python3 -m tool cache-deps --execute
+```
+
+The generated offline directory tracks:
+
+- selected tool inventory
+- per-platform system package manifests
+- Mason package inventory
+- local pip wheel cache
+- local npm tarball and cache directories
+
 ### 3. Verify
 
 ```bash

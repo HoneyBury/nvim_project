@@ -1,0 +1,10 @@
+clangd
+pyright
+codelldb
+debugpy
+black
+clang-format
+ruff
+shfmt
+stylua
+taplo

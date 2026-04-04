@@ -1,0 +1,173 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import os
+import subprocess
+
+from tool.manifest import load_nvim_manifest, load_tools_manifest
+from tool.sources import SourcesConfig, load_sources_config
+
+
+@dataclass(frozen=True)
+class OfflineCommand:
+    name: str
+    command: tuple[str, ...]
+
+    def render_shell(self) -> str:
+        return subprocess.list2cmdline(list(self.command)) if os.name == "nt" else " ".join(self.command)
+
+
+@dataclass(frozen=True)
+class OfflinePlan:
+    directories: tuple[Path, ...]
+    commands: tuple[OfflineCommand, ...]
+    inventories: tuple[Path, ...]
+
+
+def ensure_offline_layout(config: SourcesConfig | None = None) -> tuple[Path, ...]:
+    cfg = config or load_sources_config()
+    directories = (
+        cfg.offline_root,
+        cfg.pip_wheels,
+        cfg.npm_tarballs,
+        cfg.npm_cache,
+        cfg.system_manifests,
+        cfg.mason_inventory,
+        cfg.github_cache,
+        cfg.logs,
+    )
+    for directory in directories:
+        directory.mkdir(parents=True, exist_ok=True)
+    return directories
+
+
+def build_offline_plan(groups: list[str], tool_names: list[str], config: SourcesConfig | None = None) -> OfflinePlan:
+    cfg = config or load_sources_config()
+    directories = ensure_offline_layout(cfg)
+    resolved = _resolve_tools(groups, tool_names)
+    tools_manifest = load_tools_manifest()
+    pip_packages: list[str] = []
+    npm_packages: list[str] = []
+    for name in resolved:
+        spec = tools_manifest["tools"].get(name, {})
+        pip_package = spec.get("pip")
+        npm_package = spec.get("npm")
+        if pip_package and pip_package not in pip_packages:
+            pip_packages.append(pip_package)
+        if npm_package and npm_package not in npm_packages:
+            npm_packages.append(npm_package)
+
+    commands: list[OfflineCommand] = []
+    if pip_packages:
+        commands.append(
+            OfflineCommand(
+                name="pip-download",
+                command=(
+                    _python_command(),
+                    "-m",
+                    "pip",
+                    "download",
+                    "--dest",
+                    os.fspath(cfg.pip_wheels),
+                    *pip_packages,
+                ),
+            )
+        )
+    for package in npm_packages:
+        commands.append(
+            OfflineCommand(
+                name=f"npm-pack:{package}",
+                command=(
+                    "npm",
+                    "pack",
+                    package,
+                    "--pack-destination",
+                    os.fspath(cfg.npm_tarballs),
+                ),
+            )
+        )
+
+    inventories = write_offline_inventories(cfg, groups, tool_names)
+    return OfflinePlan(directories=directories, commands=tuple(commands), inventories=tuple(inventories))
+
+
+def execute_offline_plan(plan: OfflinePlan) -> None:
+    for command in plan.commands:
+        subprocess.run(list(command.command), check=True)
+
+
+def format_offline_report(groups: list[str], tool_names: list[str]) -> str:
+    plan = build_offline_plan(groups, tool_names)
+    lines = ["Offline dependency layout:", ""]
+    for directory in plan.directories:
+        lines.append(f"  [DIR] {directory}")
+    lines.extend(["", "Managed inventories:"])
+    for path in plan.inventories:
+        lines.append(f"  [FILE] {path}")
+    if not plan.commands:
+        lines.extend(["", "No pip/npm downloadable packages were selected for offline caching."])
+        return "\n".join(lines)
+    lines.extend(["", "Download commands:"])
+    for command in plan.commands:
+        lines.append(f"  - {command.name}: {command.render_shell()}")
+    lines.append("")
+    lines.append("Use --execute to download pip wheels and npm tarballs into the offline directory.")
+    return "\n".join(lines)
+
+
+def write_offline_inventories(config: SourcesConfig, groups: list[str], tool_names: list[str]) -> list[Path]:
+    tools_manifest = load_tools_manifest()
+    nvim_manifest = load_nvim_manifest()
+    resolved = _resolve_tools(groups, tool_names)
+    paths: list[Path] = []
+
+    selected_path = config.offline_root / "selected-tools.txt"
+    selected_path.write_text("\n".join(resolved) + ("\n" if resolved else ""), encoding="utf-8")
+    paths.append(selected_path)
+
+    for os_name, package_manager in (("linux", "apt"), ("linux", "dnf"), ("linux", "pacman"), ("macos", "brew"), ("windows", "winget"), ("windows", "scoop")):
+        package_lines: list[str] = []
+        seen: set[str] = set()
+        for name in resolved:
+            spec = tools_manifest["tools"].get(name, {})
+            package = spec.get(package_manager)
+            if not package or package in seen:
+                continue
+            seen.add(package)
+            package_lines.append(f"{name} = {package}")
+        path = config.system_manifests / f"{os_name}-{package_manager}.txt"
+        path.write_text("\n".join(package_lines) + ("\n" if package_lines else ""), encoding="utf-8")
+        paths.append(path)
+
+    mason_expected = (
+        sorted(set(nvim_manifest.get("mason", {}).get("lsp", [])))
+        + sorted(set(nvim_manifest.get("mason", {}).get("dap", [])))
+        + sorted(set(nvim_manifest.get("mason", {}).get("tools", [])))
+    )
+    mason_path = config.mason_inventory / "packages.txt"
+    mason_path.write_text("\n".join(mason_expected) + ("\n" if mason_expected else ""), encoding="utf-8")
+    paths.append(mason_path)
+    return paths
+
+
+def _resolve_tools(groups: list[str], tool_names: list[str]) -> list[str]:
+    manifest = load_tools_manifest()
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for group in groups:
+        for name in manifest["groups"].get(group, []):
+            if name in seen:
+                continue
+            seen.add(name)
+            ordered.append(name)
+    for name in tool_names:
+        if name in seen:
+            continue
+        seen.add(name)
+        ordered.append(name)
+    return ordered
+
+
+def _python_command() -> str:
+    return "python3" if os.name != "nt" else "python"

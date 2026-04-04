@@ -1,0 +1,86 @@
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import patch
+
+from tests.support import workspace_dir
+from tool.installer.manager import render_installer_command
+from tool.offline import build_offline_plan
+from tool.sources import SourcesConfig
+
+
+class OfflineTests(TestCase):
+    def test_build_offline_plan_writes_layout_and_inventories(self) -> None:
+        with workspace_dir("offline-plan") as root:
+            config = SourcesConfig(
+                prefer_offline=True,
+                offline_root=root / "vendor" / "offline",
+                pip_wheels=root / "vendor" / "offline" / "pip" / "wheels",
+                npm_tarballs=root / "vendor" / "offline" / "npm" / "tarballs",
+                npm_cache=root / "vendor" / "offline" / "npm" / "cache",
+                system_manifests=root / "vendor" / "offline" / "system",
+                mason_inventory=root / "vendor" / "offline" / "mason",
+                github_cache=root / "vendor" / "offline" / "github",
+                logs=root / "vendor" / "offline" / "logs",
+                pip_index_url=None,
+                pip_extra_index_url=None,
+                npm_registry=None,
+            )
+
+            plan = build_offline_plan(["python", "cpp", "nvim"], [], config=config)
+
+            self.assertTrue(plan.directories)
+            self.assertTrue(all(path.exists() for path in plan.directories))
+            self.assertTrue((config.offline_root / "selected-tools.txt").exists())
+            self.assertTrue((config.mason_inventory / "packages.txt").exists())
+
+    def test_render_pip_command_prefers_local_wheels(self) -> None:
+        with workspace_dir("offline-pip") as root:
+            wheels = root / "vendor" / "offline" / "pip" / "wheels"
+            wheels.mkdir(parents=True)
+            (wheels / "pytest-9.0.2-py3-none-any.whl").write_text("", encoding="utf-8")
+            config = SourcesConfig(
+                prefer_offline=True,
+                offline_root=root / "vendor" / "offline",
+                pip_wheels=wheels,
+                npm_tarballs=root / "vendor" / "offline" / "npm" / "tarballs",
+                npm_cache=root / "vendor" / "offline" / "npm" / "cache",
+                system_manifests=root / "vendor" / "offline" / "system",
+                mason_inventory=root / "vendor" / "offline" / "mason",
+                github_cache=root / "vendor" / "offline" / "github",
+                logs=root / "vendor" / "offline" / "logs",
+                pip_index_url="https://example.invalid/simple",
+                pip_extra_index_url=None,
+                npm_registry=None,
+            )
+            with patch("tool.installer.manager.load_sources_config", return_value=config):
+                with patch("tool.installer.manager.command_exists", side_effect=lambda name: name == "python3"):
+                    command = render_installer_command("pip", ["pytest"])
+
+            self.assertIn("--no-index", command)
+            self.assertIn("--find-links", command)
+            self.assertNotIn("--index-url", command)
+
+    def test_render_npm_command_prefers_local_tarballs(self) -> None:
+        with workspace_dir("offline-npm") as root:
+            tarballs = root / "vendor" / "offline" / "npm" / "tarballs"
+            tarballs.mkdir(parents=True)
+            (tarballs / "pyright-1.1.0.tgz").write_text("", encoding="utf-8")
+            config = SourcesConfig(
+                prefer_offline=True,
+                offline_root=root / "vendor" / "offline",
+                pip_wheels=root / "vendor" / "offline" / "pip" / "wheels",
+                npm_tarballs=tarballs,
+                npm_cache=root / "vendor" / "offline" / "npm" / "cache",
+                system_manifests=root / "vendor" / "offline" / "system",
+                mason_inventory=root / "vendor" / "offline" / "mason",
+                github_cache=root / "vendor" / "offline" / "github",
+                logs=root / "vendor" / "offline" / "logs",
+                pip_index_url=None,
+                pip_extra_index_url=None,
+                npm_registry="https://registry.example.invalid",
+            )
+            with patch("tool.installer.manager.load_sources_config", return_value=config):
+                command = render_installer_command("npm", ["pyright"])
+
+            self.assertEqual(command[:3], ["npm", "install", "-g"])
+            self.assertTrue(any(item.endswith(".tgz") for item in command[3:]))

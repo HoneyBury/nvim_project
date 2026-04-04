@@ -18,10 +18,12 @@ from tool.checker.verify import format_verify_report
 from tool.installer.manager import build_install_plan, execute_plan, resolve_tools
 from tool.manifest import ROOT, load_nvim_manifest
 from tool.nvim_runner import build_headless_invocation, build_interactive_invocation, project_runtime_dirs, run_headless
+from tool.offline import build_offline_plan, execute_offline_plan, format_offline_report
 from tool.platform.system import collect_system_info
 
 
 DEFAULT_GROUPS = ["common", "python", "cpp"]
+OFFLINE_DEFAULT_GROUPS = ["common", "python", "cpp", "nvim"]
 PREREQ_GROUPS = ["prereq"]
 
 
@@ -42,6 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
     prereq_parser = subparsers.add_parser("prereq-check", help="Check foundational runtime and build prerequisites")
     prereq_parser.add_argument("--path", default=".", help="Workspace path to inspect in the report")
     prereq_parser.add_argument("--project-mode", action="store_true", help="Inspect the isolated project-mode runtime directories")
+
+    offline_parser = subparsers.add_parser("cache-deps", help="Create and manage a local offline dependency cache layout")
+    add_group_arguments(offline_parser)
+    offline_parser.add_argument("--tool", action="append", default=[], help="Additional tool name from the manifest")
+    offline_parser.add_argument("--execute", action="store_true", help="Download pip wheels and npm tarballs into the offline cache")
 
     install_parser = subparsers.add_parser("install", help="Plan or install missing tools")
     add_group_arguments(install_parser)
@@ -113,6 +120,14 @@ def effective_groups(groups: list[str], tools: list[str]) -> list[str]:
     if tools:
         return []
     return DEFAULT_GROUPS
+
+
+def effective_offline_groups(groups: list[str], tools: list[str]) -> list[str]:
+    if groups:
+        return groups
+    if tools:
+        return []
+    return OFFLINE_DEFAULT_GROUPS
 
 
 def runtime_system_info(project_mode: bool):
@@ -200,6 +215,20 @@ def command_install(groups: list[str], tools: list[str], execute: bool) -> int:
         return 0
     execute_plan(plan)
     print("\nInstall commands completed.")
+    return 0
+
+
+def command_cache_deps(groups: list[str], tools: list[str], execute: bool) -> int:
+    selected_groups = effective_offline_groups(groups, tools)
+    print(format_offline_report(selected_groups, tools))
+    if not execute:
+        return 0
+    plan = build_offline_plan(selected_groups, tools)
+    if not plan.commands:
+        print("\nOffline directory structure and inventories are ready. Nothing to download.")
+        return 0
+    execute_offline_plan(plan)
+    print("\nOffline cache download commands completed.")
     return 0
 
 
@@ -433,6 +462,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "prereq-check":
         return command_prereq_check(args.path, args.project_mode)
+    if args.command == "cache-deps":
+        return command_cache_deps(args.group, args.tool, args.execute)
     if args.command == "install":
         return command_install(args.group, args.tool, args.execute)
     if args.command == "link":

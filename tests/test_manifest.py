@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from tool.manifest import load_languages_manifest, load_tools_manifest
+from tool.manifest import load_languages_manifest, load_sources_manifest, load_tools_manifest
 
 
 class ManifestTests(TestCase):
@@ -16,3 +16,8 @@ class ManifestTests(TestCase):
         manifest = load_languages_manifest()
         self.assertIn("python", manifest)
         self.assertIn("cpp", manifest)
+
+    def test_sources_manifest_has_offline_root(self) -> None:
+        manifest = load_sources_manifest()
+        self.assertIn("paths", manifest)
+        self.assertIn("offline_root", manifest["paths"])

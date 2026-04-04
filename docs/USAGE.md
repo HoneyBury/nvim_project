@@ -67,6 +67,35 @@ PowerShell helper:
 ./scripts/install.ps1
 ```
 
+## Offline Dependency Cache
+
+Create the managed offline layout:
+
+```bash
+python3 -m tool cache-deps
+```
+
+Download pip wheels and npm tarballs into the managed cache:
+
+```bash
+python3 -m tool cache-deps --execute
+```
+
+The command creates and manages:
+
+- `vendor/offline/selected-tools.txt`
+- `vendor/offline/system/*.txt`
+- `vendor/offline/mason/packages.txt`
+- `vendor/offline/pip/wheels/`
+- `vendor/offline/npm/tarballs/`
+- `vendor/offline/npm/cache/`
+
+Current behavior:
+
+- `pip` installs prefer local wheels when present
+- `npm` installs prefer local tarballs when present
+- if local assets are missing, the installer falls back to configured mirrors or default upstreams
+
 ## 3. Verify
 
 Run the offline verification pass:

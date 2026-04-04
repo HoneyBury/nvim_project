@@ -20,6 +20,23 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+vendor/offline/pip/wheels/*
+!vendor/offline/pip/
+!vendor/offline/pip/wheels/
+!vendor/offline/pip/wheels/.gitkeep
+vendor/offline/npm/tarballs/*
+!vendor/offline/npm/
+!vendor/offline/npm/tarballs/
+!vendor/offline/npm/tarballs/.gitkeep
+vendor/offline/npm/cache/*
+!vendor/offline/npm/cache/
+!vendor/offline/npm/cache/.gitkeep
+vendor/offline/github/*
+!vendor/offline/github/
+!vendor/offline/github/.gitkeep
+vendor/offline/logs/*
+!vendor/offline/logs/
+!vendor/offline/logs/.gitkeep
 
 tmp/
 cache/

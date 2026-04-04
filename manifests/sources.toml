@@ -1,0 +1,19 @@
+[sources]
+prefer_offline = true
+
+[paths]
+offline_root = "vendor/offline"
+pip_wheels = "vendor/offline/pip/wheels"
+npm_tarballs = "vendor/offline/npm/tarballs"
+npm_cache = "vendor/offline/npm/cache"
+system_manifests = "vendor/offline/system"
+mason_inventory = "vendor/offline/mason"
+github_cache = "vendor/offline/github"
+logs = "vendor/offline/logs"
+
+[mirrors.pip]
+index_url = ""
+extra_index_url = ""
+
+[mirrors.npm]
+registry = ""

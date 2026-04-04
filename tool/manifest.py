@@ -23,3 +23,7 @@ def load_languages_manifest() -> dict:
 
 def load_nvim_manifest() -> dict:
     return load_toml("nvim.toml")
+
+
+def load_sources_manifest() -> dict:
+    return load_toml("sources.toml")

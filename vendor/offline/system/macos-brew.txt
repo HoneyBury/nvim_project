@@ -1,0 +1,15 @@
+git = git
+curl = curl
+python3 = python
+node = node
+ripgrep = ripgrep
+fd = fd
+nvim = neovim
+black = black
+pytest = pytest
+clangd = llvm
+cmake = cmake
+ninja = ninja
+stylua = stylua
+shfmt = shfmt
+taplo = taplo

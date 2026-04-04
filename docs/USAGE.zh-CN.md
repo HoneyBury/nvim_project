@@ -67,6 +67,35 @@ PowerShell 脚本：
 ./scripts/install.ps1
 ```
 
+## 离线依赖目录
+
+先创建统一管理的离线目录：
+
+```bash
+python3 -m tool cache-deps
+```
+
+把 `pip wheel` 和 `npm tarball` 下载到离线目录：
+
+```bash
+python3 -m tool cache-deps --execute
+```
+
+这个命令会统一管理：
+
+- `vendor/offline/selected-tools.txt`
+- `vendor/offline/system/*.txt`
+- `vendor/offline/mason/packages.txt`
+- `vendor/offline/pip/wheels/`
+- `vendor/offline/npm/tarballs/`
+- `vendor/offline/npm/cache/`
+
+当前行为：
+
+- 如果本地 wheel 存在，`pip` 安装优先使用本地 wheel
+- 如果本地 tarball 存在，`npm` 安装优先使用本地 tarball
+- 如果本地资源不存在，则回退到配置的镜像源或默认上游
+
 ## 3. Verify
 
 执行离线验证：
