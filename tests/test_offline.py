@@ -43,6 +43,7 @@ class OfflineTests(TestCase):
             self.assertTrue((config.github_cache / "clone-urls.txt").exists())
             self.assertTrue((config.github_cache / "release-assets.txt").exists())
             self.assertTrue(any(command.name.startswith("git-mirror:") for command in plan.commands))
+            self.assertTrue(any(command.name.startswith("github-release:") for command in plan.commands))
 
     def test_render_pip_command_prefers_local_wheels(self) -> None:
         with workspace_dir("offline-pip") as root:

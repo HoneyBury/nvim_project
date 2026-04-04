@@ -11,6 +11,8 @@ class ManifestTests(TestCase):
         self.assertIn("python", manifest["groups"])
         self.assertIn("cpp", manifest["groups"])
         self.assertIn("nvim", manifest["groups"])
+        for tool_name in ("nvim", "codelldb", "stylua", "shfmt", "taplo"):
+            self.assertIn("github_release", manifest["tools"][tool_name])
 
     def test_languages_manifest_has_python_and_cpp(self) -> None:
         manifest = load_languages_manifest()

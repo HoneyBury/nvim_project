@@ -85,6 +85,13 @@ pacman = "neovim"
 winget = "Neovim.Neovim"
 scoop = "neovim"
 
+[tools.nvim.github_release]
+repo = "neovim/neovim"
+tag = "v0.11.5"
+asset_linux = "nvim-linux-x86_64.tar.gz"
+asset_macos = "nvim-macos-x86_64.tar.gz"
+asset_windows = "nvim-win64.zip"
+
 [tools.pyright]
 description = "Python type checking language server"
 checks = ["pyright"]
@@ -151,6 +158,13 @@ pip = "cmakelang"
 description = "LLDB-based debug adapter used by nvim-dap"
 checks = ["codelldb", "codelldb.exe"]
 
+[tools.codelldb.github_release]
+repo = "vadimcn/vscode-lldb"
+tag = "v1.10.0"
+asset_linux = "codelldb-x86_64-linux.vsix"
+asset_macos = "codelldb-x86_64-darwin.vsix"
+asset_windows = "codelldb-x86_64-windows.vsix"
+
 [tools.ninja]
 description = "Fast build tool for C and C++ projects"
 checks = ["ninja"]
@@ -172,6 +186,13 @@ pacman = "stylua"
 winget = "JohnnyMorganz.Stylua"
 scoop = "stylua"
 
+[tools.stylua.github_release]
+repo = "JohnnyMorganz/StyLua"
+tag = "v2.2.0"
+asset_linux = "stylua-linux-x86_64.zip"
+asset_macos = "stylua-macos-x86_64.zip"
+asset_windows = "stylua-windows-x86_64.zip"
+
 [tools.shfmt]
 description = "Shell script formatter"
 checks = ["shfmt"]
@@ -182,6 +203,13 @@ pacman = "shfmt"
 winget = "MVdan.shfmt"
 scoop = "shfmt"
 
+[tools.shfmt.github_release]
+repo = "mvdan/sh"
+tag = "v3.13.0"
+asset_linux = "shfmt_v{version}_linux_amd64"
+asset_macos = "shfmt_v{version}_darwin_amd64"
+asset_windows = "shfmt_v{version}_windows_amd64.exe"
+
 [tools.taplo]
 description = "TOML formatter and language tooling"
 checks = ["taplo"]
@@ -191,3 +219,10 @@ dnf = "taplo"
 pacman = "taplo-cli"
 winget = "tamasfe.taplo"
 scoop = "taplo"
+
+[tools.taplo.github_release]
+repo = "tamasfe/taplo"
+tag = "0.10.0"
+asset_linux = "taplo-full-linux-x86_64.gz"
+asset_macos = "taplo-full-darwin-x86_64.gz"
+asset_windows = "taplo-windows-x86_64.zip"
