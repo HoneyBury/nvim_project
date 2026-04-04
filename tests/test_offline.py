@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from tests.support import workspace_dir
 from tool.installer.manager import render_installer_command
-from tool.offline import build_offline_plan
+from tool.offline import _external_command, build_offline_plan
 from tool.sources import SourcesConfig
 
 
@@ -151,3 +151,8 @@ class OfflineTests(TestCase):
             release_commands = [command for command in plan.commands if command.name == "github-release:demo-bin"]
             self.assertEqual(len(release_commands), 1)
             self.assertIn("https://mirror.example/example/demo-bin/v1.2.3/demo-1.2.3.zip", release_commands[0].render_shell())
+
+    def test_external_command_prefers_cmd_on_windows(self) -> None:
+        with patch("tool.offline.os.name", "nt"):
+            with patch("tool.offline.resolve_command", side_effect=lambda name: f"C:/bin/{name}" if name == "npm.cmd" else None):
+                self.assertEqual(_external_command("npm"), "C:/bin/npm.cmd")

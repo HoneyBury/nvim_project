@@ -213,7 +213,11 @@ def command_install(groups: list[str], tools: list[str], execute: bool) -> int:
     if not execute:
         print("\nUse --execute to run these commands.")
         return 0
-    execute_plan(plan)
+    results = execute_plan(plan)
+    if results:
+        print("\nInstall results:")
+        for result in results:
+            print(f"  - {result}")
     print("\nInstall commands completed.")
     return 0
 

@@ -6,8 +6,10 @@ import os
 import platform
 import re
 import subprocess
+import time
 
 from tool.manifest import load_nvim_manifest, load_tools_manifest
+from tool.platform.system import resolve_command, with_extra_search_paths
 from tool.sources import SourcesConfig, load_sources_config
 
 
@@ -83,7 +85,7 @@ def build_offline_plan(groups: list[str], tool_names: list[str], config: Sources
             OfflineCommand(
                 name=f"npm-pack:{package}",
                 command=(
-                    "npm",
+                    _external_command("npm"),
                     "pack",
                     package,
                     "--pack-destination",
@@ -100,7 +102,7 @@ def build_offline_plan(groups: list[str], tool_names: list[str], config: Sources
             OfflineCommand(
                 name=f"github-release:{asset['tool']}",
                 command=(
-                    "curl",
+                    _external_command("curl"),
                     "-L",
                     "--fail",
                     "--output",
@@ -113,8 +115,32 @@ def build_offline_plan(groups: list[str], tool_names: list[str], config: Sources
 
 
 def execute_offline_plan(plan: OfflinePlan) -> None:
+    env = with_extra_search_paths()
+    failures: list[str] = []
     for command in plan.commands:
-        subprocess.run(list(command.command), check=True)
+        attempts = 3 if _is_retryable(command.name) else 1
+        last_error: Exception | None = None
+        for attempt in range(1, attempts + 1):
+            _cleanup_partial_outputs(command)
+            try:
+                subprocess.run(list(command.command), check=True, env=env)
+                last_error = None
+                break
+            except FileNotFoundError as exc:
+                missing = command.command[0] if command.command else "<unknown>"
+                raise RuntimeError(
+                    f"Offline cache command '{command.name}' could not start because '{missing}' was not found in PATH"
+                ) from exc
+            except subprocess.CalledProcessError as exc:
+                last_error = exc
+                if attempt < attempts:
+                    time.sleep(min(5, attempt * 2))
+                    continue
+        if last_error is not None:
+            failures.append(f"{command.name}: exit status {getattr(last_error, 'returncode', 'unknown')}")
+    if failures:
+        joined = "\n".join(f"  - {failure}" for failure in failures)
+        raise RuntimeError(f"Offline cache execution finished with failed commands:\n{joined}")
 
 
 def format_offline_report(groups: list[str], tool_names: list[str]) -> str:
@@ -214,6 +240,37 @@ def _python_command() -> str:
     return "python3" if os.name != "nt" else "python"
 
 
+def _external_command(name: str) -> str:
+    candidates = [name]
+    if os.name == "nt":
+        candidates = [f"{name}.cmd", f"{name}.exe", name]
+    for candidate in candidates:
+        resolved = resolve_command(candidate)
+        if resolved:
+            return resolved
+    return name
+
+
+def _is_retryable(command_name: str) -> bool:
+    return command_name.startswith(("pip-download", "npm-pack:", "git-mirror:", "git-update:", "github-release:"))
+
+
+def _cleanup_partial_outputs(command: OfflineCommand) -> None:
+    if command.name.startswith("git-mirror:") and command.command:
+        target = Path(command.command[-1])
+        if target.exists():
+            import shutil
+
+            shutil.rmtree(target, ignore_errors=True)
+        return
+    if command.name.startswith("github-release:") and "--output" in command.command:
+        output_index = command.command.index("--output") + 1
+        if output_index < len(command.command):
+            target = Path(command.command[output_index])
+            if target.exists():
+                target.unlink(missing_ok=True)
+
+
 def _github_repositories() -> list[str]:
     specs_path = Path(__file__).resolve().parent.parent / "nvim" / "lua" / "plugins" / "specs.lua"
     text = specs_path.read_text(encoding="utf-8")
@@ -245,11 +302,11 @@ def _github_sync_command(repo: str, config: SourcesConfig) -> OfflineCommand:
     if target.exists():
         return OfflineCommand(
             name=f"git-update:{repo}",
-            command=("git", "-C", os.fspath(target), "remote", "update", "--prune"),
+            command=(_external_command("git"), "-C", os.fspath(target), "remote", "update", "--prune"),
         )
     return OfflineCommand(
         name=f"git-mirror:{repo}",
-        command=("git", "clone", "--mirror", _github_mirror_source_url(repo, config), os.fspath(target)),
+        command=(_external_command("git"), "clone", "--mirror", _github_mirror_source_url(repo, config), os.fspath(target)),
     )
 
 

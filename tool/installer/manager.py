@@ -8,7 +8,7 @@ import shlex
 import subprocess
 
 from tool.manifest import load_tools_manifest
-from tool.installer.releases import cached_release_asset, install_cached_release
+from tool.installer.releases import cached_release_asset, install_cached_release, install_location
 from tool.platform.system import SystemInfo, command_exists, running_as_admin
 from tool.sources import load_sources_config
 
@@ -238,13 +238,21 @@ def build_install_plan(system_info: SystemInfo, groups: list[str], tool_names: l
     return InstallPlan(tasks=tuple(plan), commands=tuple(commands), unresolved=tuple(missing))
 
 
-def execute_plan(plan: InstallPlan) -> None:
+def execute_plan(plan: InstallPlan) -> list[str]:
     manifest = load_tools_manifest()
     sources = load_sources_config()
+    results: list[str] = []
     for command in plan.commands:
         if command.installer == "github-release":
             for tool_name in command.tool_names:
                 tool_spec = manifest["tools"].get(tool_name, {})
-                install_cached_release(tool_name, tool_spec, sources)
+                wrapper = install_cached_release(tool_name, tool_spec, sources)
+                asset = cached_release_asset(tool_name, tool_spec, sources)
+                location = install_location(tool_name)
+                results.append(
+                    f"{tool_name}: installed cached release asset {asset} into {location} with wrapper {wrapper}"
+                )
             continue
         subprocess.run(command.render_command(), check=True)
+        results.append(f"{', '.join(command.tool_names)}: completed via {command.installer}")
+    return results

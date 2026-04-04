@@ -7,7 +7,6 @@ import platform
 import shutil
 import stat
 import tarfile
-import tempfile
 import zipfile
 
 from tool.platform.system import user_bin_dir
@@ -80,6 +79,10 @@ def install_cached_release(tool_name: str, tool_spec: dict, sources: SourcesConf
     _mark_executable(executable_path)
     wrapper = _install_wrapper(tool_name, executable_path)
     return wrapper
+
+
+def install_location(tool_name: str) -> Path:
+    return _install_root(tool_name)
 
 
 def _install_root(tool_name: str) -> Path:
