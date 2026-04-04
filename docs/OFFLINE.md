@@ -2,7 +2,7 @@
 
 English | [简体中文](OFFLINE.zh-CN.md)
 
-This document focuses on restricted-network and offline workflows.
+This document covers restricted-network, mirror, and offline cache workflows.
 
 ## Scope
 
@@ -26,13 +26,14 @@ Managed offline content lives under `vendor/offline/`:
 - `github/release-assets.txt`
 - `github/repos/`
 - `github/releases/`
+- `logs/cache-status.json`
 - `pip/wheels/`
 - `npm/tarballs/`
 - `npm/cache/`
 
 ## Basic Workflow
 
-Preview the layout:
+Preview the layout and planned downloads:
 
 ```bash
 python3 -m tool cache-deps
@@ -42,6 +43,12 @@ Populate the cache:
 
 ```bash
 python3 -m tool cache-deps --execute
+```
+
+Retry only failed cache entries from the previous run:
+
+```bash
+python3 -m tool cache-deps --execute --resume-failures
 ```
 
 Install from local assets when available:
@@ -55,6 +62,15 @@ Bootstrap against the isolated runtime:
 ```bash
 python3 -m tool bootstrap --group common --group python --group cpp --group nvim --execute --project-mode --skip-link
 ```
+
+## Incremental And Recoverable Behavior
+
+- `cache-deps --execute` writes command status into `vendor/offline/logs/cache-status.json`
+- a successful rerun skips entries that are already cached locally
+- GitHub Release assets are skipped when the target asset file already exists
+- git mirrors are skipped when the mirrored repository already exists locally
+- `--resume-failures` retries only commands marked as failed in the status file
+- failed commands are aggregated at the end so the run remains readable and easy to resume
 
 ## Mirror Environment Variables
 

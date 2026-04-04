@@ -1,37 +1,40 @@
+import json
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
 from tests.support import workspace_dir
 from tool.installer.manager import render_installer_command
-from tool.offline import _external_command, build_offline_plan
+from tool.offline import _external_command, build_offline_plan, execute_offline_plan
 from tool.sources import SourcesConfig
 
 
 class OfflineTests(TestCase):
+    def _config(self, root: Path) -> SourcesConfig:
+        return SourcesConfig(
+            prefer_offline=True,
+            offline_root=root / "vendor" / "offline",
+            pip_wheels=root / "vendor" / "offline" / "pip" / "wheels",
+            npm_tarballs=root / "vendor" / "offline" / "npm" / "tarballs",
+            npm_cache=root / "vendor" / "offline" / "npm" / "cache",
+            system_manifests=root / "vendor" / "offline" / "system",
+            mason_inventory=root / "vendor" / "offline" / "mason",
+            github_cache=root / "vendor" / "offline" / "github",
+            github_repos=root / "vendor" / "offline" / "github" / "repos",
+            github_releases=root / "vendor" / "offline" / "github" / "releases",
+            logs=root / "vendor" / "offline" / "logs",
+            pip_index_url=None,
+            pip_extra_index_url=None,
+            npm_registry=None,
+            github_url_format=None,
+            github_release_url_format=None,
+            github_repo_root=None,
+            mason_registries=(),
+        )
+
     def test_build_offline_plan_writes_layout_and_inventories(self) -> None:
         with workspace_dir("offline-plan") as root:
-            github_repos = root / "vendor" / "offline" / "github" / "repos"
-            config = SourcesConfig(
-                prefer_offline=True,
-                offline_root=root / "vendor" / "offline",
-                pip_wheels=root / "vendor" / "offline" / "pip" / "wheels",
-                npm_tarballs=root / "vendor" / "offline" / "npm" / "tarballs",
-                npm_cache=root / "vendor" / "offline" / "npm" / "cache",
-                system_manifests=root / "vendor" / "offline" / "system",
-                mason_inventory=root / "vendor" / "offline" / "mason",
-                github_cache=root / "vendor" / "offline" / "github",
-                github_repos=github_repos,
-                github_releases=root / "vendor" / "offline" / "github" / "releases",
-                logs=root / "vendor" / "offline" / "logs",
-                pip_index_url=None,
-                pip_extra_index_url=None,
-                npm_registry=None,
-                github_url_format=None,
-                github_release_url_format=None,
-                github_repo_root=None,
-                mason_registries=(),
-            )
+            config = self._config(root)
 
             plan = build_offline_plan(["python", "cpp", "nvim"], [], config=config)
 
@@ -42,6 +45,7 @@ class OfflineTests(TestCase):
             self.assertTrue((config.github_cache / "repos.txt").exists())
             self.assertTrue((config.github_cache / "clone-urls.txt").exists())
             self.assertTrue((config.github_cache / "release-assets.txt").exists())
+            self.assertEqual(plan.status_file, config.logs / "cache-status.json")
             self.assertTrue(any(command.name.startswith("git-mirror:") for command in plan.commands))
             self.assertTrue(any(command.name.startswith("github-release:") for command in plan.commands))
 
@@ -111,26 +115,8 @@ class OfflineTests(TestCase):
 
     def test_build_offline_plan_includes_github_release_assets_when_declared(self) -> None:
         with workspace_dir("offline-release") as root:
-            config = SourcesConfig(
-                prefer_offline=True,
-                offline_root=root / "vendor" / "offline",
-                pip_wheels=root / "vendor" / "offline" / "pip" / "wheels",
-                npm_tarballs=root / "vendor" / "offline" / "npm" / "tarballs",
-                npm_cache=root / "vendor" / "offline" / "npm" / "cache",
-                system_manifests=root / "vendor" / "offline" / "system",
-                mason_inventory=root / "vendor" / "offline" / "mason",
-                github_cache=root / "vendor" / "offline" / "github",
-                github_repos=root / "vendor" / "offline" / "github" / "repos",
-                github_releases=root / "vendor" / "offline" / "github" / "releases",
-                logs=root / "vendor" / "offline" / "logs",
-                pip_index_url=None,
-                pip_extra_index_url=None,
-                npm_registry=None,
-                github_url_format=None,
-                github_release_url_format="https://mirror.example/{repo}/{tag}/{asset}",
-                github_repo_root=None,
-                mason_registries=(),
-            )
+            config = self._config(root)
+            config = SourcesConfig(**{**config.__dict__, "github_release_url_format": "https://mirror.example/{repo}/{tag}/{asset}"})
             tools_manifest = {
                 "groups": {"custom": ["demo-bin"]},
                 "tools": {
@@ -156,3 +142,94 @@ class OfflineTests(TestCase):
         with patch("tool.offline.os.name", "nt"):
             with patch("tool.offline.resolve_command", side_effect=lambda name: f"C:/bin/{name}" if name == "npm.cmd" else None):
                 self.assertEqual(_external_command("npm"), "C:/bin/npm.cmd")
+
+    def test_execute_offline_plan_skips_successful_cached_targets_on_rerun(self) -> None:
+        with workspace_dir("offline-resume") as root:
+            config = self._config(root)
+            target = config.github_releases / "demo" / "demo.zip"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            command = ("curl", "-L", "--fail", "--output", str(target), "https://example.invalid/demo.zip")
+            status_file = config.logs / "cache-status.json"
+            status_file.parent.mkdir(parents=True, exist_ok=True)
+            status_file.write_text(
+                json.dumps(
+                    {
+                        "commands": {
+                            "github-release:demo": {
+                                "status": "success",
+                                "signature": "\0".join(command),
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            target.write_text("cached", encoding="utf-8")
+            plan = build_offline_plan([], [], config=config)
+            plan = type(plan)(
+                directories=plan.directories,
+                commands=(
+                    type(plan.commands[0])(
+                        key="github-release:demo",
+                        name="github-release:demo",
+                        command=command,
+                        target=target,
+                    ),
+                ),
+                inventories=plan.inventories,
+                status_file=status_file,
+            )
+            with patch("tool.offline.subprocess.run") as run_mock:
+                result = execute_offline_plan(plan)
+
+            run_mock.assert_not_called()
+            self.assertEqual(result.completed, ())
+            self.assertEqual(result.skipped, ("github-release:demo",))
+
+    def test_execute_offline_plan_resume_failures_only_retries_failed_commands(self) -> None:
+        with workspace_dir("offline-failures") as root:
+            config = self._config(root)
+            status_file = config.logs / "cache-status.json"
+            status_file.parent.mkdir(parents=True, exist_ok=True)
+            status_file.write_text(
+                json.dumps(
+                    {
+                        "commands": {
+                            "github-release:failed": {"status": "failed"},
+                            "github-release:ok": {"status": "success"},
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            target = config.github_releases / "demo" / "demo.zip"
+            failed_target = config.github_releases / "failed" / "failed.zip"
+            failed_target.parent.mkdir(parents=True, exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            plan = build_offline_plan([], [], config=config)
+            command_type = type(plan.commands[0]) if plan.commands else None
+            plan = type(plan)(
+                directories=plan.directories,
+                commands=(
+                    command_type(
+                        key="github-release:failed",
+                        name="github-release:failed",
+                        command=("curl", "--output", str(failed_target), "https://example.invalid/failed.zip"),
+                        target=failed_target,
+                    ),
+                    command_type(
+                        key="github-release:ok",
+                        name="github-release:ok",
+                        command=("curl", "--output", str(target), "https://example.invalid/ok.zip"),
+                        target=target,
+                    ),
+                ),
+                inventories=plan.inventories,
+                status_file=status_file,
+            )
+            with patch("tool.offline.subprocess.run") as run_mock:
+                result = execute_offline_plan(plan, resume_failures=True)
+
+            run_mock.assert_called_once()
+            self.assertEqual(result.completed, ("github-release:failed",))
+            self.assertEqual(result.skipped, ("github-release:ok",))

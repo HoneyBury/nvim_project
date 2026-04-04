@@ -49,6 +49,11 @@ def build_parser() -> argparse.ArgumentParser:
     add_group_arguments(offline_parser)
     offline_parser.add_argument("--tool", action="append", default=[], help="Additional tool name from the manifest")
     offline_parser.add_argument("--execute", action="store_true", help="Download pip wheels and npm tarballs into the offline cache")
+    offline_parser.add_argument(
+        "--resume-failures",
+        action="store_true",
+        help="Retry only commands that previously failed in the offline cache status file",
+    )
 
     install_parser = subparsers.add_parser("install", help="Plan or install missing tools")
     add_group_arguments(install_parser)
@@ -222,7 +227,7 @@ def command_install(groups: list[str], tools: list[str], execute: bool) -> int:
     return 0
 
 
-def command_cache_deps(groups: list[str], tools: list[str], execute: bool) -> int:
+def command_cache_deps(groups: list[str], tools: list[str], execute: bool, resume_failures: bool) -> int:
     selected_groups = effective_offline_groups(groups, tools)
     print(format_offline_report(selected_groups, tools))
     if not execute:
@@ -231,7 +236,11 @@ def command_cache_deps(groups: list[str], tools: list[str], execute: bool) -> in
     if not plan.commands:
         print("\nOffline directory structure and inventories are ready. Nothing to download.")
         return 0
-    execute_offline_plan(plan)
+    result = execute_offline_plan(plan, resume_failures=resume_failures)
+    print("\nOffline cache results:")
+    print(f"  - completed: {len(result.completed)}")
+    print(f"  - skipped: {len(result.skipped)}")
+    print(f"  - status file: {result.status_file}")
     print("\nOffline cache download commands completed.")
     return 0
 
@@ -467,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "prereq-check":
         return command_prereq_check(args.path, args.project_mode)
     if args.command == "cache-deps":
-        return command_cache_deps(args.group, args.tool, args.execute)
+        return command_cache_deps(args.group, args.tool, args.execute, args.resume_failures)
     if args.command == "install":
         return command_install(args.group, args.tool, args.execute)
     if args.command == "link":
