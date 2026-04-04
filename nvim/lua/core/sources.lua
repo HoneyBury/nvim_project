@@ -15,11 +15,16 @@ local function split_registries(value)
         return {}
     end
     local sep = package.config:sub(3, 3)
-    local items = vim.split(value, sep, { trimempty = true })
+    local items
+    if sep == ";" then
+        items = vim.split(value, sep, { trimempty = true })
+    else
+        items = vim.split(value, ",", { trimempty = true })
+    end
     if #items > 0 then
         return items
     end
-    return vim.split(value, ",", { trimempty = true })
+    return vim.split(value, sep, { trimempty = true })
 end
 
 function M.prefer_offline()

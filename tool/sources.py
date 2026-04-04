@@ -86,6 +86,7 @@ def _optional_path(value: str | None) -> Path | None:
 def _mason_registries(manifest_value: list[str]) -> tuple[str, ...]:
     env_value = os.environ.get("NVIM_PROJECT_MASON_REGISTRIES")
     if env_value:
-        items = [item.strip() for item in re.split(rf"[{re.escape(os.pathsep)},]", env_value) if item.strip()]
+        separators = ",;\n\r" if os.pathsep == ":" else f"{re.escape(os.pathsep)},\n\r"
+        items = [item.strip() for item in re.split(rf"[{separators}]+", env_value) if item.strip()]
         return tuple(items)
     return tuple(item for item in manifest_value if item)

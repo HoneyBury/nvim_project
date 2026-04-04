@@ -74,7 +74,8 @@ class InstallPlanTests(TestCase):
             )
             with patch("tool.installer.manager.load_sources_config", return_value=config):
                 with patch("tool.installer.manager.command_exists", return_value=False):
-                    plan = build_install_plan(system_info, [], ["shfmt"])
+                    with patch("tool.installer.releases.platform.system", return_value="Windows"):
+                        plan = build_install_plan(system_info, [], ["shfmt"])
 
             self.assertEqual(len(plan.commands), 1)
             self.assertEqual(plan.commands[0].installer, "github-release")
@@ -118,7 +119,8 @@ class InstallPlanTests(TestCase):
             fake_bin = root / "user-bin"
             with patch("tool.installer.releases.user_bin_dir", return_value=fake_bin):
                 with patch("tool.installer.releases.platform.system", return_value="Windows"):
-                    wrapper = install_cached_release("stylua", tool_spec, config)
+                    with patch("tool.installer.releases.os.name", "nt"):
+                        wrapper = install_cached_release("stylua", tool_spec, config)
 
             self.assertTrue(wrapper.exists())
             self.assertEqual(wrapper.name, "stylua.cmd")
