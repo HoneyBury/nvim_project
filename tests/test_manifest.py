@@ -21,3 +21,6 @@ class ManifestTests(TestCase):
         manifest = load_sources_manifest()
         self.assertIn("paths", manifest)
         self.assertIn("offline_root", manifest["paths"])
+        self.assertIn("mirrors", manifest)
+        self.assertIn("github", manifest["mirrors"])
+        self.assertIn("mason", manifest["mirrors"])

@@ -11,6 +11,7 @@ from tool.sources import SourcesConfig
 class OfflineTests(TestCase):
     def test_build_offline_plan_writes_layout_and_inventories(self) -> None:
         with workspace_dir("offline-plan") as root:
+            github_repos = root / "vendor" / "offline" / "github" / "repos"
             config = SourcesConfig(
                 prefer_offline=True,
                 offline_root=root / "vendor" / "offline",
@@ -20,10 +21,14 @@ class OfflineTests(TestCase):
                 system_manifests=root / "vendor" / "offline" / "system",
                 mason_inventory=root / "vendor" / "offline" / "mason",
                 github_cache=root / "vendor" / "offline" / "github",
+                github_repos=github_repos,
                 logs=root / "vendor" / "offline" / "logs",
                 pip_index_url=None,
                 pip_extra_index_url=None,
                 npm_registry=None,
+                github_url_format=None,
+                github_repo_root=None,
+                mason_registries=(),
             )
 
             plan = build_offline_plan(["python", "cpp", "nvim"], [], config=config)
@@ -32,6 +37,9 @@ class OfflineTests(TestCase):
             self.assertTrue(all(path.exists() for path in plan.directories))
             self.assertTrue((config.offline_root / "selected-tools.txt").exists())
             self.assertTrue((config.mason_inventory / "packages.txt").exists())
+            self.assertTrue((config.github_cache / "repos.txt").exists())
+            self.assertTrue((config.github_cache / "clone-urls.txt").exists())
+            self.assertTrue(any(command.name.startswith("git-mirror:") for command in plan.commands))
 
     def test_render_pip_command_prefers_local_wheels(self) -> None:
         with workspace_dir("offline-pip") as root:
@@ -47,10 +55,14 @@ class OfflineTests(TestCase):
                 system_manifests=root / "vendor" / "offline" / "system",
                 mason_inventory=root / "vendor" / "offline" / "mason",
                 github_cache=root / "vendor" / "offline" / "github",
+                github_repos=root / "vendor" / "offline" / "github" / "repos",
                 logs=root / "vendor" / "offline" / "logs",
                 pip_index_url="https://example.invalid/simple",
                 pip_extra_index_url=None,
                 npm_registry=None,
+                github_url_format=None,
+                github_repo_root=None,
+                mason_registries=(),
             )
             with patch("tool.installer.manager.load_sources_config", return_value=config):
                 with patch("tool.installer.manager.command_exists", side_effect=lambda name: name == "python3"):
@@ -74,10 +86,14 @@ class OfflineTests(TestCase):
                 system_manifests=root / "vendor" / "offline" / "system",
                 mason_inventory=root / "vendor" / "offline" / "mason",
                 github_cache=root / "vendor" / "offline" / "github",
+                github_repos=root / "vendor" / "offline" / "github" / "repos",
                 logs=root / "vendor" / "offline" / "logs",
                 pip_index_url=None,
                 pip_extra_index_url=None,
                 npm_registry="https://registry.example.invalid",
+                github_url_format=None,
+                github_repo_root=None,
+                mason_registries=(),
             )
             with patch("tool.installer.manager.load_sources_config", return_value=config):
                 command = render_installer_command("npm", ["pyright"])

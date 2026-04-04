@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import os
+import re
 import subprocess
 
 from tool.manifest import load_nvim_manifest, load_tools_manifest
@@ -35,6 +36,7 @@ def ensure_offline_layout(config: SourcesConfig | None = None) -> tuple[Path, ..
         cfg.system_manifests,
         cfg.mason_inventory,
         cfg.github_cache,
+        cfg.github_repos,
         cfg.logs,
     )
     for directory in directories:
@@ -89,6 +91,8 @@ def build_offline_plan(groups: list[str], tool_names: list[str], config: Sources
         )
 
     inventories = write_offline_inventories(cfg, groups, tool_names)
+    for repo in _github_repositories():
+        commands.append(_github_sync_command(repo, cfg))
     return OfflinePlan(directories=directories, commands=tuple(commands), inventories=tuple(inventories))
 
 
@@ -106,13 +110,13 @@ def format_offline_report(groups: list[str], tool_names: list[str]) -> str:
     for path in plan.inventories:
         lines.append(f"  [FILE] {path}")
     if not plan.commands:
-        lines.extend(["", "No pip/npm downloadable packages were selected for offline caching."])
+        lines.extend(["", "No downloadable packages or repository mirrors were selected for offline caching."])
         return "\n".join(lines)
     lines.extend(["", "Download commands:"])
     for command in plan.commands:
         lines.append(f"  - {command.name}: {command.render_shell()}")
     lines.append("")
-    lines.append("Use --execute to download pip wheels and npm tarballs into the offline directory.")
+    lines.append("Use --execute to download pip wheels, npm tarballs, and git mirrors into the offline directory.")
     return "\n".join(lines)
 
 
@@ -148,6 +152,18 @@ def write_offline_inventories(config: SourcesConfig, groups: list[str], tool_nam
     mason_path = config.mason_inventory / "packages.txt"
     mason_path.write_text("\n".join(mason_expected) + ("\n" if mason_expected else ""), encoding="utf-8")
     paths.append(mason_path)
+
+    github_repos = _github_repositories()
+    github_repos_path = config.github_cache / "repos.txt"
+    github_repos_path.write_text("\n".join(github_repos) + ("\n" if github_repos else ""), encoding="utf-8")
+    paths.append(github_repos_path)
+
+    github_urls_path = config.github_cache / "clone-urls.txt"
+    github_urls_path.write_text(
+        "\n".join(_github_clone_url(repo, config) for repo in github_repos) + ("\n" if github_repos else ""),
+        encoding="utf-8",
+    )
+    paths.append(github_urls_path)
     return paths
 
 
@@ -171,3 +187,42 @@ def _resolve_tools(groups: list[str], tool_names: list[str]) -> list[str]:
 
 def _python_command() -> str:
     return "python3" if os.name != "nt" else "python"
+
+
+def _github_repositories() -> list[str]:
+    specs_path = Path(__file__).resolve().parent.parent / "nvim" / "lua" / "plugins" / "specs.lua"
+    text = specs_path.read_text(encoding="utf-8")
+    matches = sorted(set(re.findall(r'["\']([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)["\']', text)))
+    bootstrap_repo = "folke/lazy.nvim"
+    if bootstrap_repo not in matches:
+        matches.insert(0, bootstrap_repo)
+    return matches
+
+
+def _github_clone_url(repo: str, config: SourcesConfig) -> str:
+    if config.github_url_format:
+        return config.github_url_format % repo
+    repo_root = config.github_repo_root or config.github_repos
+    if repo_root.exists():
+        return (repo_root / f"{repo}.git").as_uri()
+    return f"https://github.com/{repo}.git"
+
+
+def _github_mirror_source_url(repo: str, config: SourcesConfig) -> str:
+    if config.github_url_format:
+        return config.github_url_format % repo
+    return f"https://github.com/{repo}.git"
+
+
+def _github_sync_command(repo: str, config: SourcesConfig) -> OfflineCommand:
+    target = config.github_repos / f"{repo}.git"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        return OfflineCommand(
+            name=f"git-update:{repo}",
+            command=("git", "-C", os.fspath(target), "remote", "update", "--prune"),
+        )
+    return OfflineCommand(
+        name=f"git-mirror:{repo}",
+        command=("git", "clone", "--mirror", _github_mirror_source_url(repo, config), os.fspath(target)),
+    )

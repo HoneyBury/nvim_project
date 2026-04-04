@@ -86,6 +86,8 @@ python3 -m tool cache-deps --execute
 - `vendor/offline/selected-tools.txt`
 - `vendor/offline/system/*.txt`
 - `vendor/offline/mason/packages.txt`
+- `vendor/offline/github/repos.txt`
+- `vendor/offline/github/clone-urls.txt`
 - `vendor/offline/pip/wheels/`
 - `vendor/offline/npm/tarballs/`
 - `vendor/offline/npm/cache/`
@@ -94,7 +96,19 @@ python3 -m tool cache-deps --execute
 
 - 如果本地 wheel 存在，`pip` 安装优先使用本地 wheel
 - 如果本地 tarball 存在，`npm` 安装优先使用本地 tarball
+- 如果本地存在 `folke/lazy.nvim.git`，`lazy.nvim` bootstrap 优先走本地仓库
+- 插件 Git 拉取可通过 URL 模板重定向到镜像源
+- Mason registry 可通过环境变量重定向
 - 如果本地资源不存在，则回退到配置的镜像源或默认上游
+
+相关环境变量：
+
+- `NVIM_PROJECT_PIP_INDEX_URL`
+- `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
+- `NVIM_PROJECT_NPM_REGISTRY`
+- `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_REPO_ROOT`
+- `NVIM_PROJECT_MASON_REGISTRIES`
 
 ## 3. Verify
 

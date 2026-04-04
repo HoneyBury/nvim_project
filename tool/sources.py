@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import os
+import re
 
 from tool.manifest import ROOT, load_sources_manifest
 
@@ -24,10 +25,14 @@ class SourcesConfig:
     system_manifests: Path
     mason_inventory: Path
     github_cache: Path
+    github_repos: Path
     logs: Path
     pip_index_url: str | None
     pip_extra_index_url: str | None
     npm_registry: str | None
+    github_url_format: str | None
+    github_repo_root: Path | None
+    mason_registries: tuple[str, ...]
 
 
 def load_sources_config() -> SourcesConfig:
@@ -37,6 +42,8 @@ def load_sources_config() -> SourcesConfig:
     mirrors = manifest.get("mirrors", {})
     pip = mirrors.get("pip", {})
     npm = mirrors.get("npm", {})
+    github = mirrors.get("github", {})
+    mason = mirrors.get("mason", {})
     return SourcesConfig(
         prefer_offline=bool(sources.get("prefer_offline", True)),
         offline_root=_resolve_path(paths.get("offline_root", "vendor/offline")),
@@ -46,10 +53,14 @@ def load_sources_config() -> SourcesConfig:
         system_manifests=_resolve_path(paths.get("system_manifests", "vendor/offline/system")),
         mason_inventory=_resolve_path(paths.get("mason_inventory", "vendor/offline/mason")),
         github_cache=_resolve_path(paths.get("github_cache", "vendor/offline/github")),
+        github_repos=_resolve_path(paths.get("github_repos", "vendor/offline/github/repos")),
         logs=_resolve_path(paths.get("logs", "vendor/offline/logs")),
         pip_index_url=_coalesce_env("NVIM_PROJECT_PIP_INDEX_URL", pip.get("index_url")),
         pip_extra_index_url=_coalesce_env("NVIM_PROJECT_PIP_EXTRA_INDEX_URL", pip.get("extra_index_url")),
         npm_registry=_coalesce_env("NVIM_PROJECT_NPM_REGISTRY", npm.get("registry")),
+        github_url_format=_coalesce_env("NVIM_PROJECT_GITHUB_URL_FORMAT", github.get("url_format")),
+        github_repo_root=_optional_path(_coalesce_env("NVIM_PROJECT_GITHUB_REPO_ROOT", github.get("repo_root"))),
+        mason_registries=_mason_registries(mason.get("registries", [])),
     )
 
 
@@ -60,3 +71,17 @@ def _coalesce_env(env_name: str, manifest_value: str | None) -> str | None:
     if manifest_value:
         return manifest_value
     return None
+
+
+def _optional_path(value: str | None) -> Path | None:
+    if not value:
+        return None
+    return _resolve_path(value)
+
+
+def _mason_registries(manifest_value: list[str]) -> tuple[str, ...]:
+    env_value = os.environ.get("NVIM_PROJECT_MASON_REGISTRIES")
+    if env_value:
+        items = [item.strip() for item in re.split(rf"[{re.escape(os.pathsep)},]", env_value) if item.strip()]
+        return tuple(items)
+    return tuple(item for item in manifest_value if item)

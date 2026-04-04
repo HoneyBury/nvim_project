@@ -94,8 +94,25 @@ python3 -m tool cache-deps --execute
 - 当前选中的工具清单
 - 各平台系统包清单
 - Mason 包清单
+- GitHub 插件仓库清单和克隆地址清单
 - 本地 pip wheel 缓存
 - 本地 npm tarball 与 cache 目录
+
+可用的镜像与离线环境变量：
+
+- `NVIM_PROJECT_PIP_INDEX_URL`
+- `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
+- `NVIM_PROJECT_NPM_REGISTRY`
+- `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_REPO_ROOT`
+- `NVIM_PROJECT_MASON_REGISTRIES`
+
+当前支持：
+
+- `pip` 走镜像或本地 wheel 缓存
+- `npm` 走镜像或本地 tarball 缓存
+- `lazy.nvim` 和插件 Git 下载走镜像模板或本地裸仓库
+- Mason 走可配置 registry
 
 ### 3. 做离线验证
 

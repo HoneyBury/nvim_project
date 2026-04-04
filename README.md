@@ -94,8 +94,25 @@ The generated offline directory tracks:
 - selected tool inventory
 - per-platform system package manifests
 - Mason package inventory
+- GitHub plugin repository inventory and clone URLs
 - local pip wheel cache
 - local npm tarball and cache directories
+
+Mirror and offline source controls:
+
+- `NVIM_PROJECT_PIP_INDEX_URL`
+- `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
+- `NVIM_PROJECT_NPM_REGISTRY`
+- `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_REPO_ROOT`
+- `NVIM_PROJECT_MASON_REGISTRIES`
+
+With these settings:
+
+- `pip` can use a mirror or local wheel cache
+- `npm` can use a mirror or local tarball cache
+- `lazy.nvim` bootstrap and plugin git fetches can use a mirror URL template or local bare repositories
+- Mason can use alternate registries
 
 ### 3. Verify
 

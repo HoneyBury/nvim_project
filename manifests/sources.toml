@@ -9,6 +9,7 @@ npm_cache = "vendor/offline/npm/cache"
 system_manifests = "vendor/offline/system"
 mason_inventory = "vendor/offline/mason"
 github_cache = "vendor/offline/github"
+github_repos = "vendor/offline/github/repos"
 logs = "vendor/offline/logs"
 
 [mirrors.pip]
@@ -17,3 +18,10 @@ extra_index_url = ""
 
 [mirrors.npm]
 registry = ""
+
+[mirrors.github]
+url_format = ""
+repo_root = ""
+
+[mirrors.mason]
+registries = []

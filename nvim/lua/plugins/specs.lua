@@ -40,7 +40,9 @@ return {
     {
         "williamboman/mason.nvim",
         build = ":MasonUpdate",
-        config = true,
+        config = function()
+            require("plugins.configs.mason")
+        end,
     },
     {
         "WhoIsSethDaniel/mason-tool-installer.nvim",

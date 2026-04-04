@@ -34,6 +34,9 @@ vendor/offline/npm/cache/*
 vendor/offline/github/*
 !vendor/offline/github/
 !vendor/offline/github/.gitkeep
+vendor/offline/github/repos/*
+!vendor/offline/github/repos/
+!vendor/offline/github/repos/.gitkeep
 vendor/offline/logs/*
 !vendor/offline/logs/
 !vendor/offline/logs/.gitkeep
