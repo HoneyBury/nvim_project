@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build source archives
+        shell: bash
+        run: |
+          set -euxo pipefail
+          version="${GITHUB_REF_NAME:-snapshot}"
+          git archive --format=tar.gz --output="nvim-project-${version}.tar.gz" HEAD
+          git archive --format=zip --output="nvim-project-${version}.zip" HEAD
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-archives
+          path: |
+            nvim-project-*.tar.gz
+            nvim-project-*.zip
+
+      - name: Publish GitHub release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            nvim-project-*.tar.gz
+            nvim-project-*.zip

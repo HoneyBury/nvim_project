@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import subprocess
+import sysconfig
 
 
 PACKAGE_MANAGERS = ("brew", "apt", "dnf", "pacman", "winget", "scoop")
@@ -18,8 +20,54 @@ class SystemInfo:
     nvim_data_dir: Path
 
 
+def resolve_command(command: str) -> str | None:
+    resolved = shutil.which(command)
+    if resolved is not None:
+        return resolved
+    search_path = os.pathsep.join(_extra_search_paths())
+    if not search_path:
+        return None
+    return shutil.which(command, path=search_path)
+
+
 def command_exists(command: str) -> bool:
-    return shutil.which(command) is not None
+    return resolve_command(command) is not None
+
+
+def _extra_search_paths() -> list[str]:
+    candidates: list[str] = []
+    for scheme in ("posix_user", "nt_user"):
+        try:
+            scripts_dir = sysconfig.get_path("scripts", scheme)
+        except (KeyError, ValueError):
+            continue
+        if scripts_dir:
+            candidates.append(scripts_dir)
+    if os.name != "nt":
+        local_bin = Path.home() / ".local" / "bin"
+        candidates.append(os.fspath(local_bin))
+    else:
+        llvm_bin = Path("C:/Program Files/LLVM/bin")
+        if llvm_bin.exists():
+            candidates.append(os.fspath(llvm_bin))
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        if not candidate or candidate in seen:
+            continue
+        seen.add(candidate)
+        deduped.append(candidate)
+    return deduped
+
+
+def with_extra_search_paths(env: dict[str, str] | None = None) -> dict[str, str]:
+    merged = dict(os.environ if env is None else env)
+    extra_paths = [path for path in _extra_search_paths() if path]
+    if not extra_paths:
+        return merged
+    existing = merged.get("PATH", "")
+    merged["PATH"] = os.pathsep.join([*extra_paths, existing]) if existing else os.pathsep.join(extra_paths)
+    return merged
 
 
 def running_as_admin() -> bool:
@@ -29,6 +77,23 @@ def running_as_admin() -> bool:
     if geteuid is None:
         return False
     return geteuid() == 0
+
+
+def command_usable(command: str, version_args: tuple[str, ...] = ("--version",)) -> bool:
+    resolved = resolve_command(command)
+    if resolved is None:
+        return False
+    try:
+        subprocess.run(
+            [resolved, *version_args],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
 
 
 def detect_os() -> str:
@@ -51,9 +116,9 @@ def detect_package_manager() -> str | None:
         return "dnf"
     if command_exists("pacman"):
         return "pacman"
-    if command_exists("winget"):
+    if command_usable("winget"):
         return "winget"
-    if command_exists("scoop"):
+    if command_usable("scoop"):
         return "scoop"
     return None
 

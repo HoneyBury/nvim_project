@@ -8,6 +8,7 @@ import shlex
 import subprocess
 
 from tool.manifest import ROOT
+from tool.platform.system import with_extra_search_paths
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def build_headless_invocation(commands: list[str], project_mode: bool = False, n
     if not nvim:
         raise FileNotFoundError("nvim is not available in PATH")
 
-    env = os.environ.copy()
+    env = with_extra_search_paths()
     if no_bootstrap:
         env["NVIM_PROJECT_NO_BOOTSTRAP"] = "1"
     command = [nvim, "--headless"]
@@ -66,7 +67,7 @@ def build_interactive_invocation(args: list[str] | None = None, project_mode: bo
     if not nvim:
         raise FileNotFoundError("nvim is not available in PATH")
 
-    env = os.environ.copy()
+    env = with_extra_search_paths()
     command = [nvim]
     if project_mode:
         _apply_project_mode(command, env)

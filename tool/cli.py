@@ -22,6 +22,7 @@ from tool.platform.system import collect_system_info
 
 
 DEFAULT_GROUPS = ["common", "python", "cpp"]
+PREREQ_GROUPS = ["prereq"]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,6 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument("--tool", action="append", default=[], help="Additional tool name from the manifest")
     doctor_parser.add_argument("--path", default=".", help="Workspace path to inspect in the report")
     doctor_parser.add_argument("--project-mode", action="store_true", help="Inspect the isolated project-mode runtime directories")
+
+    prereq_parser = subparsers.add_parser("prereq-check", help="Check foundational runtime and build prerequisites")
+    prereq_parser.add_argument("--path", default=".", help="Workspace path to inspect in the report")
+    prereq_parser.add_argument("--project-mode", action="store_true", help="Inspect the isolated project-mode runtime directories")
 
     install_parser = subparsers.add_parser("install", help="Plan or install missing tools")
     add_group_arguments(install_parser)
@@ -115,7 +120,7 @@ def runtime_system_info(project_mode: bool):
     if not project_mode:
         return system_info
     runtime_dirs = project_runtime_dirs()
-    return replace(system_info, nvim_data_dir=runtime_dirs["data"] / "nvim")
+    return replace(system_info, nvim_data_dir=runtime_dirs["data"] / system_info.nvim_data_dir.name)
 
 
 def should_link_system_config(system_info, skip_link: bool, project_mode: bool, force: bool) -> tuple[bool, str | None]:
@@ -166,6 +171,13 @@ def _nvim_error_output(result: subprocess.CompletedProcess[str]) -> str | None:
 def command_check(groups: list[str], tools: list[str]) -> int:
     system_info = collect_system_info()
     print(format_doctor_report(system_info, effective_groups(groups, tools), tools))
+    return 0
+
+
+def command_prereq_check(path: str, project_mode: bool) -> int:
+    system_info = runtime_system_info(project_mode)
+    workspace = Path(path).expanduser().resolve()
+    print(format_doctor_report(system_info, PREREQ_GROUPS, [], workspace))
     return 0
 
 
@@ -419,6 +431,8 @@ def main(argv: list[str] | None = None) -> int:
         workspace = Path(args.path).expanduser().resolve()
         print(format_doctor_report(system_info, effective_groups(args.group, args.tool), args.tool, workspace))
         return 0
+    if args.command == "prereq-check":
+        return command_prereq_check(args.path, args.project_mode)
     if args.command == "install":
         return command_install(args.group, args.tool, args.execute)
     if args.command == "link":

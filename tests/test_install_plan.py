@@ -20,7 +20,7 @@ class InstallPlanTests(TestCase):
 
         llvm_commands = [command for command in plan.commands if command.installer == "brew" and "llvm" in command.packages]
         self.assertLessEqual(len(llvm_commands), 1)
-        self.assertTrue({"clangd", "clang-format", "lldb"}.issubset(set(llvm_commands[0].tool_names)))
+        self.assertTrue({"clangd", "clang-format"}.issubset(set(llvm_commands[0].tool_names)))
 
     def test_python_tools_are_grouped_for_pip(self) -> None:
         system_info = SystemInfo(

@@ -9,6 +9,9 @@ description = "Cross-platform Neovim environment bootstrapper for Python and C++
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
 [project.scripts]
 nvim-env = "tool.cli:main"
 

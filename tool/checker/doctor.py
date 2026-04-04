@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-import shutil
 
 from tool.checker.health import inspect_config_health, inspect_mason_health, inspect_plugin_health
 from tool.checker.project import format_project_report
 from tool.manifest import load_tools_manifest
 from tool.installer.manager import build_install_plan, resolve_tools
-from tool.platform.system import SystemInfo
+from tool.platform.system import SystemInfo, resolve_command
 
 
 @dataclass(frozen=True)
@@ -30,7 +29,7 @@ def gather_statuses(system_info: SystemInfo, groups: list[str], tools: list[str]
             continue
         resolved = None
         for command in tool_spec.get("checks", []):
-            path = shutil.which(command)
+            path = resolve_command(command)
             if path:
                 resolved = path
                 break

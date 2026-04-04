@@ -1,7 +1,8 @@
 [groups]
+prereq = ["git", "curl", "python3", "pip", "node", "ripgrep", "fd", "nvim", "cmake", "ninja"]
 common = ["git", "curl", "python3", "node", "ripgrep", "fd", "nvim"]
 python = ["pip", "pyright", "ruff", "black", "debugpy", "pytest"]
-cpp = ["clangd", "clang-format", "cmake", "cmake-format", "lldb", "ninja"]
+cpp = ["clangd", "clang-format", "cmake", "cmake-format", "codelldb", "ninja"]
 nvim = ["stylua", "shfmt", "taplo"]
 
 [tools.git]
@@ -146,15 +147,9 @@ description = "Formatter for CMake files"
 checks = ["cmake-format"]
 pip = "cmakelang"
 
-[tools.lldb]
-description = "Native debugger"
-checks = ["lldb"]
-brew = "llvm"
-apt = "lldb"
-dnf = "lldb"
-pacman = "lldb"
-winget = "LLVM.LLVM"
-scoop = "llvm"
+[tools.codelldb]
+description = "LLDB-based debug adapter used by nvim-dap"
+checks = ["codelldb", "codelldb.exe"]
 
 [tools.ninja]
 description = "Fast build tool for C and C++ projects"
@@ -165,6 +160,7 @@ dnf = "ninja-build"
 pacman = "ninja"
 winget = "Ninja-build.Ninja"
 scoop = "ninja"
+pip = "ninja"
 
 [tools.stylua]
 description = "Lua formatter for Neovim configuration"
@@ -173,6 +169,7 @@ brew = "stylua"
 apt = "stylua"
 dnf = "stylua"
 pacman = "stylua"
+winget = "JohnnyMorganz.Stylua"
 scoop = "stylua"
 
 [tools.shfmt]
