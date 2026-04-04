@@ -103,6 +103,11 @@ python3 -m tool cache-deps --execute
 - Mason registry 可通过环境变量重定向
 - 如果本地资源不存在，则回退到配置的镜像源或默认上游
 
+安装行为：
+
+- 如果某个工具已声明 GitHub Release 资产且本地缓存存在，`install` 和 `bootstrap` 会优先使用本地资产
+- 解包后的二进制会安装到用户级工具目录，并在用户 scripts/bin 目录下生成包装入口
+
 相关环境变量：
 
 - `NVIM_PROJECT_PIP_INDEX_URL`

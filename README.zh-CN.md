@@ -115,6 +115,7 @@ python3 -m tool cache-deps --execute
 - `lazy.nvim` 和插件 Git 下载走镜像模板或本地裸仓库
 - GitHub Release 资产可走镜像模板和本地缓存目录
 - Mason 走可配置 registry
+- `install` 和 `bootstrap` 在本地已有缓存时可优先使用 GitHub Release 离线资产
 
 ### 3. 做离线验证
 

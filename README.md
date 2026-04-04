@@ -115,6 +115,7 @@ With these settings:
 - `lazy.nvim` bootstrap and plugin git fetches can use a mirror URL template or local bare repositories
 - GitHub Release assets can use a mirror URL template and local cache directory
 - Mason can use alternate registries
+- `install` and `bootstrap` can prefer cached GitHub Release assets when they are already present locally
 
 ### 3. Verify
 

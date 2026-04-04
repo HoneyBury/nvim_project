@@ -8,12 +8,14 @@ import shlex
 import subprocess
 
 from tool.manifest import load_tools_manifest
+from tool.installer.releases import cached_release_asset, install_cached_release
 from tool.platform.system import SystemInfo, command_exists, running_as_admin
 from tool.sources import load_sources_config
 
 
 MULTI_PACKAGE_INSTALLERS = {"brew", "apt", "dnf", "pacman", "scoop", "npm", "pip"}
 INSTALLER_ORDER = {
+    "github-release": 0,
     "brew": 0,
     "apt": 1,
     "dnf": 2,
@@ -67,6 +69,16 @@ def _system_prefix(executable: str) -> list[str]:
 
 def render_installer_command(installer: str, packages: list[str]) -> list[str]:
     sources = load_sources_config()
+    manifest = load_tools_manifest()
+    if installer == "github-release":
+        if len(packages) != 1:
+            raise ValueError("github-release commands support one package at a time")
+        tool_name = packages[0]
+        tool_spec = manifest["tools"].get(tool_name, {})
+        asset = cached_release_asset(tool_name, tool_spec, sources)
+        if asset is None:
+            return ["github-release", tool_name, "<missing-cached-asset>"]
+        return ["github-release", tool_name, os.fspath(asset)]
     if installer == "brew":
         return ["brew", "install", *packages]
     if installer == "apt":
@@ -128,7 +140,10 @@ def _tool_missing(tool_spec: dict) -> bool:
     return not any(command_exists(command) for command in tool_spec.get("checks", []))
 
 
-def _pick_installer(tool_spec: dict, system_info: SystemInfo) -> tuple[str, str] | None:
+def _pick_installer(tool_name: str, tool_spec: dict, system_info: SystemInfo) -> tuple[str, str] | None:
+    sources = load_sources_config()
+    if sources.prefer_offline and cached_release_asset(tool_name, tool_spec, sources) is not None:
+        return "github-release", tool_name
     if system_info.package_manager:
         package = tool_spec.get(system_info.package_manager)
         if package:
@@ -206,7 +221,7 @@ def build_install_plan(system_info: SystemInfo, groups: list[str], tool_names: l
             continue
         if not _tool_missing(tool_spec):
             continue
-        resolved = _pick_installer(tool_spec, system_info)
+        resolved = _pick_installer(name, tool_spec, system_info)
         if resolved is None:
             missing.append(name)
             continue
@@ -224,5 +239,12 @@ def build_install_plan(system_info: SystemInfo, groups: list[str], tool_names: l
 
 
 def execute_plan(plan: InstallPlan) -> None:
+    manifest = load_tools_manifest()
+    sources = load_sources_config()
     for command in plan.commands:
+        if command.installer == "github-release":
+            for tool_name in command.tool_names:
+                tool_spec = manifest["tools"].get(tool_name, {})
+                install_cached_release(tool_name, tool_spec, sources)
+            continue
         subprocess.run(command.render_command(), check=True)

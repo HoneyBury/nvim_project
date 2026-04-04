@@ -60,6 +60,26 @@ def _extra_search_paths() -> list[str]:
     return deduped
 
 
+def user_bin_dir() -> Path:
+    candidates: list[str] = []
+    for scheme in ("posix_user", "nt_user"):
+        try:
+            scripts_dir = sysconfig.get_path("scripts", scheme)
+        except (KeyError, ValueError):
+            continue
+        if scripts_dir:
+            candidates.append(scripts_dir)
+    fallback = sysconfig.get_path("scripts")
+    if fallback:
+        candidates.append(fallback)
+    for candidate in candidates:
+        if candidate:
+            return Path(candidate)
+    if os.name == "nt":
+        return Path.home() / "AppData" / "Roaming" / "Python" / "Scripts"
+    return Path.home() / ".local" / "bin"
+
+
 def with_extra_search_paths(env: dict[str, str] | None = None) -> dict[str, str]:
     merged = dict(os.environ if env is None else env)
     extra_paths = [path for path in _extra_search_paths() if path]

@@ -132,7 +132,7 @@ def format_offline_report(groups: list[str], tool_names: list[str]) -> str:
     for command in plan.commands:
         lines.append(f"  - {command.name}: {command.render_shell()}")
     lines.append("")
-    lines.append("Use --execute to download pip wheels, npm tarballs, and git mirrors into the offline directory.")
+    lines.append("Use --execute to download pip wheels, npm tarballs, git mirrors, and release assets into the offline directory.")
     return "\n".join(lines)
 
 

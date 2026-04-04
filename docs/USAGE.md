@@ -103,6 +103,11 @@ Current behavior:
 - Mason registries can be redirected through environment variables
 - if local assets are missing, the installer falls back to configured mirrors or default upstreams
 
+Install behavior:
+
+- when a cached GitHub Release asset exists for a declared tool, `install` and `bootstrap` prefer the local asset
+- extracted binaries are installed into a user-local tools directory and wrapped into the user scripts/bin directory
+
 Relevant environment variables:
 
 - `NVIM_PROJECT_PIP_INDEX_URL`
