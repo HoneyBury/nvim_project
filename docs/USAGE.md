@@ -1,5 +1,7 @@
 # Usage Guide
 
+English | [简体中文](USAGE.zh-CN.md)
+
 This document reflects the current cross-platform workflow for `nvim-project`.
 
 Supported operating systems:

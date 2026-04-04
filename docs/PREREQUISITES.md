@@ -1,5 +1,7 @@
 # Prerequisites
 
+English | [简体中文](PREREQUISITES.zh-CN.md)
+
 Run the dedicated prerequisite check before bootstrap when you want a focused report for foundational tools such as `python`, `pip`, `node`, `nvim`, `cmake`, and `ninja`:
 
 ```bash
