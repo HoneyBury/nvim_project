@@ -9,6 +9,7 @@
 - 提供一套可跨平台运行的 Neovim 配置
 - 提供前置依赖检查、安装规划、环境验证和 smoke test
 - 支持隔离的 `project-mode`，不强制接管系统默认 `nvim`
+- 支持镜像源和离线依赖工作流，覆盖工具、插件和 Release 资产
 - 验证 Python / C++ 的 LSP、格式化、调试和示例工程
 
 ## 当前状态
@@ -16,9 +17,10 @@
 当前仓库已经具备：
 
 - 跨平台 CLI 路径与依赖发现逻辑
-- `project-mode` 的隔离运行目录
+- `project-mode` 隔离运行目录
 - Python、Node、CMake、Ninja、LLVM 等前置依赖检查
-- Windows 下基于 Visual Studio 生成器的 C++ smoke test
+- `pip`、`npm`、插件 Git 镜像、GitHub Release 资产的离线缓存能力
+- 本地已缓存 GitHub Release 资产时的离线安装能力
 - Linux / macOS / Windows 三平台 GitHub Actions CI
 
 ## 仓库结构
@@ -31,7 +33,8 @@ nvim-project/
 ├── nvim/                  # Neovim Lua 配置
 ├── scripts/               # Shell / PowerShell 脚本入口
 ├── tests/                 # Python 单元测试
-└── tool/                  # Python CLI
+├── tool/                  # Python CLI
+└── vendor/offline/        # 离线依赖缓存和清单
 ```
 
 ## 推荐使用顺序
@@ -42,7 +45,7 @@ nvim-project/
 python3 -m tool prereq-check --path . --project-mode
 ```
 
-这个命令会重点检查：
+重点检查：
 
 - `python`
 - `pip`
@@ -57,48 +60,71 @@ python3 -m tool prereq-check --path . --project-mode
 
 详细说明见 [docs/PREREQUISITES.zh-CN.md](docs/PREREQUISITES.zh-CN.md)。
 
-### 2. 执行 bootstrap
+### 2. 准备离线依赖资产
 
-```bash
-python3 -m tool bootstrap --group common --group python --group cpp --group nvim --execute --project-mode --skip-link
-```
-
-也可以直接使用脚本：
-
-```bash
-./scripts/install.sh
-```
-
-Windows:
-
-```powershell
-./scripts/install.ps1
-```
-
-### 2.5. 准备离线依赖目录
-
-创建并管理本地离线依赖目录：
+先查看离线目录规划：
 
 ```bash
 python3 -m tool cache-deps
 ```
 
-把 `pip wheel` 和 `npm tarball` 下载到 `vendor/offline/`：
+再执行下载：
 
 ```bash
 python3 -m tool cache-deps --execute
 ```
 
-这个离线目录会统一管理：
+离线目录会统一管理：
 
-- 当前选中的工具清单
+- 选中工具清单
 - 各平台系统包清单
 - Mason 包清单
-- GitHub 插件仓库清单和克隆地址清单
-- 本地 pip wheel 缓存
-- 本地 npm tarball 与 cache 目录
+- 插件仓库清单与克隆地址清单
+- GitHub Release 资产清单
+- 本地 `pip` wheel 缓存
+- 本地 `npm` tarball 与 cache 目录
 
-可用的镜像与离线环境变量：
+### 3. 执行 bootstrap
+
+```bash
+python3 -m tool bootstrap --group common --group python --group cpp --group nvim --execute --project-mode --skip-link
+```
+
+如果本地已经存在缓存的 GitHub Release 资产，`install` 和 `bootstrap` 会优先使用这些离线资产。
+
+辅助脚本：
+
+```bash
+./scripts/install.sh
+```
+
+Windows：
+
+```powershell
+./scripts/install.ps1
+```
+
+### 4. 做验证
+
+```bash
+python3 -m tool verify --path . --project-mode
+```
+
+### 5. 跑 smoke test
+
+```bash
+python3 -m tool smoke-test --project-mode
+```
+
+### 6. 启动 Neovim
+
+```bash
+python3 -m tool run --project-mode --
+```
+
+## 离线与镜像配置
+
+支持的环境变量：
 
 - `NVIM_PROJECT_PIP_INDEX_URL`
 - `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
@@ -108,38 +134,22 @@ python3 -m tool cache-deps --execute
 - `NVIM_PROJECT_GITHUB_REPO_ROOT`
 - `NVIM_PROJECT_MASON_REGISTRIES`
 
-当前支持：
+当前行为：
 
-- `pip` 走镜像或本地 wheel 缓存
-- `npm` 走镜像或本地 tarball 缓存
-- `lazy.nvim` 和插件 Git 下载走镜像模板或本地裸仓库
-- GitHub Release 资产可走镜像模板和本地缓存目录
-- Mason 走可配置 registry
-- `install` 和 `bootstrap` 在本地已有缓存时可优先使用 GitHub Release 离线资产
-
-### 3. 做离线验证
-
-```bash
-python3 -m tool verify --path . --project-mode
-```
-
-### 4. 运行 smoke test
-
-```bash
-python3 -m tool smoke-test --project-mode
-```
-
-### 5. 启动 Neovim
-
-```bash
-python3 -m tool run --project-mode --
-```
+- `pip` 可走镜像或本地 wheel 缓存
+- `npm` 可走镜像或本地 tarball 缓存
+- `lazy.nvim` 和插件 Git 下载可走镜像模板或本地裸仓库
+- 部分工具可把 GitHub Release 资产缓存到 `vendor/offline/github/releases/`
+- 已缓存的 GitHub Release 资产可安装到用户本地工具目录
+- Mason registry 可通过环境变量重定向
 
 ## 常用命令
 
 ```bash
 python3 -m tool prereq-check --path . --project-mode
-python3 -m tool status --path . --project-mode
+python3 -m tool cache-deps
+python3 -m tool cache-deps --execute
+python3 -m tool install --group common --group python --group cpp --group nvim
 python3 -m tool bootstrap --group common --group python --group cpp --group nvim --execute --project-mode --skip-link
 python3 -m tool verify --path . --project-mode
 python3 -m tool smoke-test --project-mode
@@ -152,13 +162,13 @@ python3 -m tool run --project-mode --
 
 ### Project Mode
 
-默认推荐使用。
+默认推荐。
 
 特点：
 
-- 不覆盖系统默认 Neovim 配置
-- 插件、Mason、状态和缓存都保存在仓库内部
-- 便于三平台本地和 CI 做一致验证
+- 不替换系统默认 Neovim 配置
+- 插件、Mason、状态、缓存和离线资产保存在仓库内部或用户本地工具目录
+- 便于三平台本地环境和 CI 保持一致
 
 运行目录：
 
@@ -169,72 +179,12 @@ python3 -m tool run --project-mode --
 
 ### System Link Mode
 
-只有在你明确要把当前仓库接管为系统默认 Neovim 配置时才使用：
+只有在你明确要让当前仓库接管系统默认 Neovim 配置时才使用：
 
 ```bash
 python3 -m tool link --force
 python3 -m tool sync --include-mason
 ```
-
-## 工具链
-
-Python:
-
-- `pyright`
-- `ruff`
-- `black`
-- `pytest`
-- `debugpy`
-
-C++:
-
-- `clangd`
-- `clang-format`
-- `cmake`
-- `cmake-format`
-- `ninja`
-- `codelldb`
-
-格式化与 Neovim 配套工具：
-
-- `stylua`
-- `shfmt`
-- `taplo`
-
-## 平台差异
-
-### Linux / macOS
-
-- C++ smoke test 使用 `CMake + Ninja`
-- Python 工具通常通过 `pip`
-- Node 工具通常通过 `npm`
-
-### Windows
-
-- CLI 会额外识别用户级脚本目录和常见 LLVM 安装目录
-- `winget` 只有在真正可执行时才会被当作可用包管理器
-- C++ smoke test 使用 `Visual Studio 17 2022`
-- Mason 管理的工具优先放在 `project-mode` 的数据目录里
-
-## 脚本入口
-
-Linux / macOS:
-
-- `scripts/install.sh`
-- `scripts/run.sh`
-- `scripts/smoke.sh`
-
-Windows:
-
-- `scripts/install.ps1`
-- `scripts/run.ps1`
-- `scripts/smoke.ps1`
-
-安装脚本现在会：
-
-- 先检查 Python 是否可用
-- 先跑 `prereq-check`
-- 再执行 bootstrap
 
 ## CI / CD
 
@@ -243,7 +193,7 @@ GitHub Actions 工作流：
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 - [`.github/workflows/release.yml`](.github/workflows/release.yml)
 
-`ci.yml` 会在以下平台运行：
+`ci.yml` 运行平台：
 
 - `ubuntu-latest`
 - `macos-latest`
@@ -257,15 +207,16 @@ GitHub Actions 工作流：
 4. verify
 5. smoke test
 
-`release.yml` 会在打 tag 后发布源码归档。
+`release.yml` 会为打标签的版本发布源码归档。
 
-## 本地验证
+## 本地回归
 
-建议的本地回归命令：
+建议执行：
 
 ```bash
 python3 -m unittest discover -s tests -v
 python3 -m tool prereq-check --path . --project-mode
+python3 -m tool cache-deps
 python3 -m tool verify --path . --project-mode
 python3 -m tool smoke-test --project-mode
 ```

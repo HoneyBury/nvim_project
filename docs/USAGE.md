@@ -10,13 +10,14 @@ Supported operating systems:
 - macOS
 - Windows
 
-The recommended workflow is always:
+Recommended workflow:
 
 1. Check prerequisites
-2. Bootstrap the isolated project runtime
-3. Verify the runtime
-4. Run the smoke test
-5. Start Neovim in `project-mode`
+2. Prepare offline dependency assets when needed
+3. Bootstrap the isolated runtime
+4. Verify the runtime
+5. Run the smoke test
+6. Start Neovim in `project-mode`
 
 ## 1. Check Prerequisites
 
@@ -26,7 +27,7 @@ Run:
 python3 -m tool prereq-check --path . --project-mode
 ```
 
-This focuses on foundational dependencies:
+This checks:
 
 - `python`
 - `pip`
@@ -39,11 +40,64 @@ This focuses on foundational dependencies:
 - `ripgrep`
 - `fd`
 
-If the host package manager is available, the report also shows suggested install commands.
+If a supported package manager is available, the report also shows suggested install commands.
 
-## 2. Bootstrap
+## 2. Prepare Offline Dependency Assets
 
-Preview the full bootstrap flow:
+Preview the managed layout:
+
+```bash
+python3 -m tool cache-deps
+```
+
+Populate the cache:
+
+```bash
+python3 -m tool cache-deps --execute
+```
+
+Managed files and directories:
+
+- `vendor/offline/selected-tools.txt`
+- `vendor/offline/system/*.txt`
+- `vendor/offline/mason/packages.txt`
+- `vendor/offline/github/repos.txt`
+- `vendor/offline/github/clone-urls.txt`
+- `vendor/offline/github/release-assets.txt`
+- `vendor/offline/pip/wheels/`
+- `vendor/offline/npm/tarballs/`
+- `vendor/offline/npm/cache/`
+- `vendor/offline/github/releases/`
+
+Current behavior:
+
+- `pip` installs prefer local wheels when present
+- `npm` installs prefer local tarballs when present
+- `lazy.nvim` bootstrap prefers a local mirrored `folke/lazy.nvim.git` when present
+- plugin git fetches can use a configured Git mirror URL template
+- tools that declare GitHub Release assets can be cached into `vendor/offline/github/releases/`
+- Mason registries can be redirected through environment variables
+- if local assets are missing, the installer falls back to configured mirrors or default upstreams
+
+Install behavior:
+
+- when a cached GitHub Release asset exists for a declared tool, `install` and `bootstrap` prefer the local asset
+- extracted binaries are installed into a user-local tools directory
+- wrapper scripts are created in the user `scripts/bin` directory so the tool is invokable from PATH-compatible locations
+
+Relevant environment variables:
+
+- `NVIM_PROJECT_PIP_INDEX_URL`
+- `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
+- `NVIM_PROJECT_NPM_REGISTRY`
+- `NVIM_PROJECT_GITHUB_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_RELEASE_URL_FORMAT`
+- `NVIM_PROJECT_GITHUB_REPO_ROOT`
+- `NVIM_PROJECT_MASON_REGISTRIES`
+
+## 3. Bootstrap
+
+Preview the bootstrap flow:
 
 ```bash
 python3 -m tool bootstrap --group common --group python --group cpp --group nvim --project-mode --skip-link
@@ -67,58 +121,7 @@ PowerShell helper:
 ./scripts/install.ps1
 ```
 
-## Offline Dependency Cache
-
-Create the managed offline layout:
-
-```bash
-python3 -m tool cache-deps
-```
-
-Download pip wheels and npm tarballs into the managed cache:
-
-```bash
-python3 -m tool cache-deps --execute
-```
-
-The command creates and manages:
-
-- `vendor/offline/selected-tools.txt`
-- `vendor/offline/system/*.txt`
-- `vendor/offline/mason/packages.txt`
-- `vendor/offline/github/repos.txt`
-- `vendor/offline/github/clone-urls.txt`
-- `vendor/offline/github/release-assets.txt`
-- `vendor/offline/pip/wheels/`
-- `vendor/offline/npm/tarballs/`
-- `vendor/offline/npm/cache/`
-
-Current behavior:
-
-- `pip` installs prefer local wheels when present
-- `npm` installs prefer local tarballs when present
-- `lazy.nvim` bootstrap prefers a local mirrored `folke/lazy.nvim.git` when present
-- plugin git fetches can use a configured Git mirror URL template
-- tools that declare GitHub Release assets can be cached into `vendor/offline/github/releases/`
-- Mason registries can be redirected through environment variables
-- if local assets are missing, the installer falls back to configured mirrors or default upstreams
-
-Install behavior:
-
-- when a cached GitHub Release asset exists for a declared tool, `install` and `bootstrap` prefer the local asset
-- extracted binaries are installed into a user-local tools directory and wrapped into the user scripts/bin directory
-
-Relevant environment variables:
-
-- `NVIM_PROJECT_PIP_INDEX_URL`
-- `NVIM_PROJECT_PIP_EXTRA_INDEX_URL`
-- `NVIM_PROJECT_NPM_REGISTRY`
-- `NVIM_PROJECT_GITHUB_URL_FORMAT`
-- `NVIM_PROJECT_GITHUB_RELEASE_URL_FORMAT`
-- `NVIM_PROJECT_GITHUB_REPO_ROOT`
-- `NVIM_PROJECT_MASON_REGISTRIES`
-
-## 3. Verify
+## 4. Verify
 
 Run the offline verification pass:
 
@@ -129,12 +132,12 @@ python3 -m tool verify --path . --project-mode
 This validates:
 
 - Neovim config health
-- Plugin lockfile health
+- plugin lockfile health
 - Mason package health
-- Headless `init.lua` loading
-- Workspace-level Python / C++ checks
+- headless `init.lua` loading
+- workspace-level Python / C++ checks
 
-## 4. Smoke Test
+## 5. Smoke Test
 
 Run the end-to-end smoke test:
 
@@ -146,7 +149,7 @@ This covers:
 
 - Python example tests
 - C++ example configure and build
-- Running the C++ example binary
+- running the C++ example binary
 - Python LSP attach check
 - C++ LSP attach check
 
@@ -155,7 +158,7 @@ Platform-specific build behavior:
 - Linux and macOS use `CMake + Ninja`
 - Windows uses `Visual Studio 17 2022`
 
-## 5. Launch Neovim
+## 6. Launch Neovim
 
 Run Neovim with the project-local runtime:
 
@@ -163,7 +166,7 @@ Run Neovim with the project-local runtime:
 python3 -m tool run --project-mode --
 ```
 
-Or open a specific file:
+Open a specific file:
 
 ```bash
 python3 -m tool run --project-mode -- examples/python_app/src/demo/__init__.py
@@ -190,6 +193,15 @@ Focused prerequisite report.
 
 ```bash
 python3 -m tool prereq-check --path . --project-mode
+```
+
+### `cache-deps`
+
+Preview or populate the managed offline cache.
+
+```bash
+python3 -m tool cache-deps
+python3 -m tool cache-deps --execute
 ```
 
 ### `check`
@@ -222,7 +234,7 @@ python3 -m tool status --path . --project-mode
 
 ### `install`
 
-Installs missing system-side tools from manifests.
+Installs missing tools from manifests, preferring local offline assets when available.
 
 ```bash
 python3 -m tool install --group common --group python --group cpp --group nvim
@@ -302,9 +314,10 @@ python3 -m tool smoke-test --project-mode
 
 Characteristics:
 
-- Does not replace the system Neovim config
-- Keeps plugins, Mason tools, state, and cache under the repository
-- Makes CI and local validation consistent across platforms
+- does not replace the system Neovim config
+- keeps plugins, Mason tools, state, and cache under the repository
+- keeps offline inventories under `vendor/offline/`
+- makes CI and local validation consistent across platforms
 
 Runtime paths:
 
@@ -348,46 +361,3 @@ cmake --build build
 ```
 
 To improve `clangd`, keep `compile_commands.json` available whenever possible.
-
-## Scripts
-
-Linux / macOS:
-
-- `scripts/install.sh`
-- `scripts/run.sh`
-- `scripts/smoke.sh`
-
-Windows:
-
-- `scripts/install.ps1`
-- `scripts/run.ps1`
-- `scripts/smoke.ps1`
-
-The install scripts now:
-
-- check that Python is available
-- run `prereq-check`
-- then run `bootstrap`
-
-## CI / CD
-
-GitHub Actions workflows:
-
-- `.github/workflows/ci.yml`
-- `.github/workflows/release.yml`
-
-`ci.yml` runs on:
-
-- `ubuntu-latest`
-- `macos-latest`
-- `windows-latest`
-
-Pipeline order:
-
-1. unit tests
-2. prerequisite check
-3. bootstrap in `project-mode`
-4. verify
-5. smoke test
-
-`release.yml` uploads source archives for tagged releases.
